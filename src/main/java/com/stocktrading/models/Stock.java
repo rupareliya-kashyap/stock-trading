@@ -1,4 +1,4 @@
-package models;
+package com.stocktrading.models;
 
 public class Stock {
     private String stockSymbol;

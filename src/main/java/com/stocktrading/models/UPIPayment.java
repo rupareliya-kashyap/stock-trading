@@ -1,4 +1,4 @@
-package models;
+package com.stocktrading.models;
 
 import java.math.BigDecimal;
 import java.util.UUID;
