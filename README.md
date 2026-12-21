@@ -1,6 +1,6 @@
 # Stock Trading
 
-A Java stock-trading application built with Maven.
+A Java stockEntry-trading application built with Maven.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ mvn clean package
 ## Run
 
 ```shell
-java -jar target/stock-trading-1.0-SNAPSHOT.jar
+java -jar target/stockEntry-trading-1.0-SNAPSHOT.jar
 ```
 
 Java source files are under `src/main/java` and use the `com.stocktrading` package namespace.

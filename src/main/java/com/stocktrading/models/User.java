@@ -1,8 +1,11 @@
 package com.stocktrading.models;
 
+import javax.naming.InsufficientResourcesException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class User {
@@ -10,8 +13,7 @@ public class User {
     private String username;
     private String password;
     private BigDecimal funds;
-    List<Stock> portfolio = new ArrayList<>();
-    List<Transaction> transactions = new ArrayList<>();
+    private Map<Stock, Integer> stocks = new HashMap<>();
     List<Order> orders = new ArrayList<>();
 
     public User(String username, String password) {
@@ -22,35 +24,40 @@ public class User {
     }
 
     public void addFunds(BigDecimal funds) {
-        this.funds = funds.add(funds);
+        this.funds = this.funds.add(funds);
     }
 
     public BigDecimal getFunds() {
         return this.funds;
     }
 
-    public void buyStock(Stock stock) {
-        portfolio.add(stock);
-    }
-
-    public boolean sellStock(Stock stock) {
-        return portfolio.remove(stock);
-    }
-
-    public List<Stock> getPortfolio() {
-        return portfolio;
-    }
-
-    public void addTransaction(Transaction transaction) {
-        transactions.add(transaction);
-    }
-
-    public List<Transaction> getTransactions() {
-        return transactions;
-    }
-
     public void addOrder(Order order) {
         orders.add(order);
+    }
+
+    public void buyStocks(Stock stock, int quantity, BigDecimal price) {
+        if (stocks.containsKey(stock)) {
+            stocks.put(stock, stocks.get(stock) + quantity);
+        }
+        stocks.put(stock, quantity);
+        funds = funds.subtract(price);
+    }
+
+    public void sellStocks(Stock stock, int quantity, BigDecimal price) {
+        stocks.put(stock, stocks.get(stock) - quantity);
+        funds = funds.add(price);
+    }
+
+    public int getStockQuantity(Stock stock) {
+        if (stocks.containsKey(stock)) {
+            return stocks.get(stock);
+        }
+
+        return 0;
+    }
+
+    public Map<Stock, Integer> getStocks() {
+        return stocks;
     }
 
     public List<Order> getOrders() {
@@ -60,4 +67,6 @@ public class User {
     public String getUsername() {
         return username;
     }
+
+    public String getPassword() { return password; }
 }

@@ -7,19 +7,17 @@ import java.util.UUID;
 public class Order {
     private UUID orderId;
     private OrderType orderType;
-    private String stockSymbol;
-    private BigDecimal stockPrice;
-    private UUID userId;
-    private int quantity;
+    private StockEntry stockEntry;
+    private User user;
+    private Transaction transaction;
     private LocalDateTime orderDate;
 
-    public Order(OrderType orderType, String stockSymbol, BigDecimal stockPrice, UUID userId, int quantity) {
+    public Order(OrderType orderType, StockEntry stockEntry, User user, Transaction transaction) {
         this.orderId = UUID.randomUUID();
         this.orderType = orderType;
-        this.stockSymbol = stockSymbol;
-        this.stockPrice = stockPrice;
-        this.userId = userId;
-        this.quantity = quantity;
+        this.stockEntry = stockEntry;
+        this.user = user;
+        this.transaction = transaction;
         this.orderDate = LocalDateTime.now();
     }
 }
