@@ -2,6 +2,7 @@ package com.stocktrading.models;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
 
 public class Order {
@@ -17,12 +18,18 @@ public class Order {
     }
 
     public Order(UUID orderId, OrderType orderType, Stock stock, BigDecimal price, int quantity, LocalDateTime orderDate) {
-        this.orderId = orderId;
-        this.orderType = orderType;
-        this.stock = stock;
+        this.orderId = Objects.requireNonNull(orderId, "Order ID cannot be null");
+        this.orderType = Objects.requireNonNull(orderType, "Order type cannot be null");
+        this.stock = Objects.requireNonNull(stock, "Stock cannot be null");
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Price must be greater than zero");
+        }
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Quantity must be positive");
+        }
         this.price = price;
         this.quantity = quantity;
-        this.orderDate = orderDate;
+        this.orderDate = Objects.requireNonNull(orderDate, "Order date cannot be null");
     }
 
     public UUID getOrderId() {

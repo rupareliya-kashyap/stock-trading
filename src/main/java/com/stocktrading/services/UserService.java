@@ -1,7 +1,5 @@
 package com.stocktrading.services;
 
-import com.stocktrading.exceptions.InsufficientFundsException;
-import com.stocktrading.exceptions.InsufficientStockException;
 import com.stocktrading.models.Order;
 import com.stocktrading.models.Stock;
 import com.stocktrading.models.StockEntry;
@@ -50,35 +48,23 @@ public class UserService {
     }
 
     public Order buyStock(Stock stock, int quantity) {
-        if (quantity <= 0)
+        if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be positive");
-
-        User user = getCurrentUser();
-
-        BigDecimal price = getCurrentPrice(stock);
-        BigDecimal totalPrice = price.multiply(BigDecimal.valueOf(quantity));
-
-        if (totalPrice.compareTo(getFunds()) > 0) {
-            throw new InsufficientFundsException("Insufficient Funds");
         }
 
+        User user = getCurrentUser();
+        BigDecimal price = getCurrentPrice(stock);
         return userRepository.buyStock(stock, price, quantity, user);
     }
 
     public Order sellStock(Stock stock, int quantity) {
-        if (quantity <= 0)
+        if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be positive");
-
-        User user = getCurrentUser();
-
-        StockEntry entry = user.getStock(stock);
-        if (entry == null || entry.quantity() < quantity) {
-            throw new InsufficientStockException("Not enough stocks");
         }
 
+        User user = getCurrentUser();
         BigDecimal price = getCurrentPrice(stock);
-
-       return userRepository.sellStock(stock, price, quantity, user);
+        return userRepository.sellStock(stock, price, quantity, user);
     }
 
     public Map<Stock, StockEntry> getHoldings() {
