@@ -3,6 +3,7 @@ package com.stocktrading.repository;
 import com.stocktrading.models.Order;
 import com.stocktrading.models.Stock;
 import com.stocktrading.models.StockEntry;
+import com.stocktrading.models.Transaction;
 import com.stocktrading.models.User;
 
 import java.math.BigDecimal;
@@ -20,7 +21,7 @@ public interface UserRepository {
 
     Optional<User> login(String username, String password);
 
-    void addFunds(BigDecimal amount, User user);
+    void addFunds(BigDecimal amount, Transaction transaction, User user);
 
     BigDecimal getFunds(User user);
 
@@ -33,4 +34,6 @@ public interface UserRepository {
     Map<Stock, StockEntry> getHoldings(User user);
 
     List<Order> getOrders(User user);
+
+    List<Transaction> getTransactions(User user);
 }

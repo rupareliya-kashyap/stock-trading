@@ -15,6 +15,7 @@ public class User {
     private BigDecimal funds;
     private final Map<Stock, StockEntry> holdings = new HashMap<>();
     private final List<Order> orders = new ArrayList<>();
+    private final List<Transaction> transactions = new ArrayList<>();
 
     public User(String username, String password) {
         this.userId = UUID.randomUUID();
@@ -28,7 +29,8 @@ public class User {
                 String password,
                 BigDecimal funds,
                 Map<Stock, StockEntry> holdings,
-                List<Order> orders) {
+                List<Order> orders,
+                List<Transaction> transactions) {
         this.userId = userId;
         this.username = username;
         this.password = password;
@@ -38,6 +40,9 @@ public class User {
         }
         if (orders != null) {
             this.orders.addAll(orders);
+        }
+        if (transactions != null) {
+            this.transactions.addAll(transactions);
         }
     }
 
@@ -104,6 +109,14 @@ public class User {
         return Collections.unmodifiableList(orders);
     }
 
+    public void addTransaction(Transaction transaction) {
+        transactions.add(transaction);
+    }
+
+    public List<Transaction> getTransactions() {
+        return Collections.unmodifiableList(transactions);
+    }
+
     @Override
     public String toString() {
         return "User{" +
@@ -113,6 +126,7 @@ public class User {
                 ", funds=" + funds +
                 ", holdings=" + holdings +
                 ", orders=" + orders +
+                ", transactions=" + transactions +
                 '}';
     }
 }

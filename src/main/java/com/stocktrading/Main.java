@@ -5,6 +5,10 @@ import com.stocktrading.exceptions.GlobalExceptionHandler;
 import com.stocktrading.models.Order;
 import com.stocktrading.models.Stock;
 import com.stocktrading.models.StockEntry;
+import com.stocktrading.models.Transaction;
+import com.stocktrading.models.payments.CardPayment;
+import com.stocktrading.models.payments.PaymentProvider;
+import com.stocktrading.models.payments.UPIPayment;
 import com.stocktrading.repository.StockRepository;
 import com.stocktrading.repository.impl.InMemoryStockRepository;
 import com.stocktrading.repository.impl.InMemoryUserRepository;
@@ -98,10 +102,12 @@ public class Main {
                         5. Buy stock
                         6. Sell stock
                         7. Add funds
-                        8. Return to main menu
+                        8. View fund transactions
+                        9. Clear screen
+                        10. Return to main menu
                         """);
 
-                Integer choice = readInt("Enter your choice (1-8): ");
+                Integer choice = readInt("Enter your choice (1-10): ");
                 if (choice == null) {
                     continue;
                 }
@@ -114,11 +120,16 @@ public class Main {
                     case 5 -> handleBuyStock();
                     case 6 -> handleSellStock();
                     case 7 -> handleAddFunds();
-                    case 8 -> {
+                    case 8 -> handleViewTransactions();
+                    case 9 -> {
+                        LiveStockSelector.clearScreen();
+                        continue;
+                    }
+                    case 10 -> {
                         System.out.println("Returning to main menu...");
                         return;
                     }
-                    default -> System.out.println("Invalid choice. Please enter a number between 1 and 8.");
+                    default -> System.out.println("Invalid choice. Please enter a number between 1 and 10.");
                 }
             } catch (Exception ex) {
                 GlobalExceptionHandler.handleException(ex);
@@ -128,18 +139,33 @@ public class Main {
         }
     }
 
-    private static void handleViewAvailableStocks() throws IOException {
+    private static void handleViewAvailableStocks() {
         List<Stock> stockList = stockService.getStockList();
-        System.out.println("\n--- Available Stocks (Live Prices) ---");
-        System.out.printf("%-10s | %-28s | %-10s | %12s%n", "SYMBOL", "COMPANY", "CATEGORY", "PRICE (₹)");
-        System.out.println("-".repeat(70));
-        for (Stock stock : stockList) {
-            System.out.printf("%-10s | %-28s | %-10s | %12s%n",
-                    stock.stockSymbol(),
-                    stock.company(),
-                    stock.category(),
-                    formatMoney(getPrice(stock)));
+        if (stockList.isEmpty()) {
+            System.out.println("\nNo stocks are available right now.");
+            return;
         }
+
+        LiveStockSelector.displayLive(
+                () -> {
+                    StringBuilder sb = new StringBuilder();
+                    sb.append("--- Available Stocks (Live Prices) ---\n");
+                    sb.append(String.format("%-10s | %-28s | %-10s | %12s%n",
+                            "SYMBOL", "COMPANY", "CATEGORY", "PRICE (₹)"));
+                    sb.append("-".repeat(70)).append("\n");
+                    for (Stock stock : stockList) {
+                        sb.append(String.format("%-10s | %-28s | %-10s | %12s%n",
+                                stock.stockSymbol(),
+                                stock.company(),
+                                stock.category(),
+                                formatMoney(userService.getCurrentPrice(stock))));
+                    }
+                    sb.append("-".repeat(70)).append("\n");
+                    sb.append("\nPress any key (or Enter) to return to dashboard...");
+                    return sb.toString();
+                },
+                scanner
+        );
     }
 
     private static void handleViewPortfolio() {
@@ -348,14 +374,54 @@ public class Main {
 
     private static void handleAddFunds() {
         System.out.printf("%nCurrent Funds: ₹%s%n", formatMoney(userService.getFunds()));
+
+        System.out.println("Select option from:" );
+        System.out.println("1. Card");
+        System.out.println("2. UPI");
+
+        Integer choice = readInt("Select your choice(1-2): ");
+        if (choice == null) {
+            throw new IllegalArgumentException("Invalid choice");
+        }
+
+        PaymentProvider paymentProvider;
+        switch (choice) {
+            case 1 -> paymentProvider = new CardPayment();
+            case 2 -> paymentProvider = new UPIPayment();
+            default -> throw new IllegalArgumentException("Invalid choice");
+        }
+
         BigDecimal amount = readBigDecimal("Enter amount to add (₹): ");
         if (amount == null) {
             return;
         }
 
-        userService.addFunds(amount);
+        userService.addFunds(amount, paymentProvider);
         System.out.printf("✓ ₹%s added successfully! New balance: ₹%s%n",
                 formatMoney(amount), formatMoney(userService.getFunds()));
+    }
+
+    private static void handleViewTransactions() {
+        List<Transaction> transactions = userService.getTransactions();
+        System.out.println("\n--- Add Funds Transaction History ---");
+        if (transactions.isEmpty()) {
+            System.out.println("No add-funds transactions yet.");
+            return;
+        }
+
+        System.out.printf("%-36s | %-8s | %12s | %-19s%n",
+                "TRANSACTION ID", "METHOD", "AMOUNT (₹)", "DATE");
+        System.out.println("-".repeat(86));
+        for (Transaction tx : transactions) {
+            String method = tx.getPaymentProvider() instanceof CardPayment ? "CARD"
+                    : tx.getPaymentProvider() instanceof UPIPayment ? "UPI"
+                    : tx.getPaymentProvider().getClass().getSimpleName();
+            System.out.printf("%-36s | %-8s | %12s | %-19s%n",
+                    tx.getTransactionId(),
+                    method,
+                    formatMoney(tx.getAmount()),
+                    tx.getLocalDateTime().format(DATE_FORMATTER));
+        }
     }
 
     private static String readNonEmpty(String prompt) {
@@ -420,18 +486,20 @@ public class Main {
                             1. Register (logout first)
                             2. Open Dashboard
                             3. Logout
-                            4. Quit
+                            4. Clear screen
+                            5. Quit
                             """);
                 } else {
                     System.out.println("""
                             1. Register
                             2. Login
                             3. Logout
-                            4. Quit
+                            4. Clear screen
+                            5. Quit
                             """);
                 }
 
-                Integer choice = readInt("Enter your choice (1-4): ");
+                Integer choice = readInt("Enter your choice (1-5): ");
                 if (choice == null) {
                     System.out.println();
                     continue;
@@ -465,6 +533,10 @@ public class Main {
                         System.out.println("✓ " + output);
                     }
                     case 4 -> {
+                        LiveStockSelector.clearScreen();
+                        continue;
+                    }
+                    case 5 -> {
                         System.out.println("Saving data and exiting. Goodbye!");
                         if (stockPriceManager != null) {
                             stockPriceManager.stop();
@@ -473,7 +545,7 @@ public class Main {
                         scanner.close();
                         System.exit(0);
                     }
-                    default -> System.out.println("Invalid choice. Please enter a number between 1 and 4.");
+                    default -> System.out.println("Invalid choice. Please enter a number between 1 and 5.");
                 }
             } catch (Exception ex) {
                 GlobalExceptionHandler.handleException(ex);

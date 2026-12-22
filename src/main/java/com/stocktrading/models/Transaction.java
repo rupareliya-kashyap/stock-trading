@@ -13,10 +13,30 @@ public class Transaction {
     private final LocalDateTime localDateTime;
 
     public Transaction(PaymentProvider paymentProvider, BigDecimal amount) {
-        this.transactionId = UUID.randomUUID();
+        this(UUID.randomUUID(), paymentProvider, amount, LocalDateTime.now());
+    }
+
+    public Transaction(UUID transactionId, PaymentProvider paymentProvider, BigDecimal amount, LocalDateTime localDateTime) {
+        this.transactionId = transactionId;
         this.paymentProvider = paymentProvider;
         this.amount = amount;
-        this.localDateTime = LocalDateTime.now();
+        this.localDateTime = localDateTime;
+    }
+
+    public UUID getTransactionId() {
+        return transactionId;
+    }
+
+    public PaymentProvider getPaymentProvider() {
+        return paymentProvider;
+    }
+
+    public BigDecimal getAmount() {
+        return amount;
+    }
+
+    public LocalDateTime getLocalDateTime() {
+        return localDateTime;
     }
 
     @Override

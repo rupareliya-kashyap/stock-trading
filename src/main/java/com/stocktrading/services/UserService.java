@@ -5,7 +5,9 @@ import com.stocktrading.exceptions.InsufficientStockException;
 import com.stocktrading.models.Order;
 import com.stocktrading.models.Stock;
 import com.stocktrading.models.StockEntry;
+import com.stocktrading.models.Transaction;
 import com.stocktrading.models.User;
+import com.stocktrading.models.payments.PaymentProvider;
 import com.stocktrading.repository.UserRepository;
 import com.stocktrading.session.SessionManager;
 import com.stocktrading.stockprice.StockPriceManager;
@@ -27,12 +29,19 @@ public class UserService {
         this.stockPriceManager = stockPriceManager;
     }
 
-    public void addFunds(BigDecimal amount) {
+    public void addFunds(BigDecimal amount, PaymentProvider paymentProvider) {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Amount must be greater than zero");
         }
+        if (paymentProvider == null) {
+            throw new IllegalArgumentException("Payment provider is required");
+        }
+        if (!paymentProvider.pay(amount)) {
+            throw new IllegalStateException("Payment failed");
+        }
         User user = getCurrentUser();
-        userRepository.addFunds(amount, user);
+        Transaction transaction = new Transaction(paymentProvider, amount);
+        userRepository.addFunds(amount, transaction, user);
     }
 
     public BigDecimal getFunds() {
@@ -80,6 +89,11 @@ public class UserService {
     public List<Order> getOrders() {
         User user = getCurrentUser();
         return userRepository.getOrders(user);
+    }
+
+    public List<Transaction> getTransactions() {
+        User user = getCurrentUser();
+        return userRepository.getTransactions(user);
     }
 
     public User getCurrentUser() {

@@ -4,6 +4,7 @@ import com.stocktrading.models.Order;
 import com.stocktrading.models.OrderType;
 import com.stocktrading.models.Stock;
 import com.stocktrading.models.StockEntry;
+import com.stocktrading.models.Transaction;
 import com.stocktrading.models.User;
 import com.stocktrading.repository.UserRepository;
 import com.stocktrading.repository.UserStorage;
@@ -64,9 +65,10 @@ public class InMemoryUserRepository implements UserRepository {
     }
 
     @Override
-    public void addFunds(BigDecimal amount, User user) {
+    public void addFunds(BigDecimal amount, Transaction transaction, User user) {
         synchronized (user) {
             user.addFunds(amount);
+            user.addTransaction(transaction);
         }
         persist();
     }
@@ -111,5 +113,10 @@ public class InMemoryUserRepository implements UserRepository {
     @Override
     public List<Order> getOrders(User user) {
         return user.getOrders();
+    }
+
+    @Override
+    public List<Transaction> getTransactions(User user) {
+        return user.getTransactions();
     }
 }
