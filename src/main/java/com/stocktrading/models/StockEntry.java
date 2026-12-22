@@ -1,24 +1,28 @@
 package com.stocktrading.models;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
-public class StockEntry {
-    private Stock stock;
-    private BigDecimal price;
-    private int quantity;
-
-    public StockEntry(Stock stock, BigDecimal price, int quantity) {
-        this.stock = stock;
-        this.price = price;
-        this.quantity = quantity;
+public record StockEntry(BigDecimal averagePurchasePrice, int quantity) {
+    public StockEntry {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Quantity must be positive");
+        }
     }
 
-    @Override
-    public String toString() {
-        return "Stock: " + stock.getStockSymbol() + ", Quantity: " + quantity + ", Price: " + price;
+    public StockEntry addShares(BigDecimal buyPrice, int buyQuantity) {
+        int newQuantity = this.quantity + buyQuantity;
+        BigDecimal totalCost = this.averagePurchasePrice.multiply(BigDecimal.valueOf(this.quantity))
+                .add(buyPrice.multiply(BigDecimal.valueOf(buyQuantity)));
+        BigDecimal newAvg = totalCost.divide(BigDecimal.valueOf(newQuantity), 2, RoundingMode.HALF_UP);
+        return new StockEntry(newAvg, newQuantity);
     }
 
-    public BigDecimal getTotalAmount() {
-        return price.multiply(BigDecimal.valueOf(quantity));
+    public StockEntry reduceShares(int sellQuantity) {
+        if (sellQuantity > this.quantity) {
+            throw new IllegalArgumentException("Cannot sell more shares than held");
+        }
+        // Average purchase price stays the same when selling
+        return new StockEntry(this.averagePurchasePrice, this.quantity - sellQuantity);
     }
 }

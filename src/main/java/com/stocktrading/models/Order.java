@@ -5,19 +5,31 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 public class Order {
-    private UUID orderId;
-    private OrderType orderType;
-    private StockEntry stockEntry;
-    private User user;
-    private Transaction transaction;
-    private LocalDateTime orderDate;
+    private final UUID orderId;
+    private final OrderType orderType;
+    private final Stock stock;
+    private final BigDecimal price;
+    private final int quantity;
+    private final LocalDateTime orderDate;
 
-    public Order(OrderType orderType, StockEntry stockEntry, User user, Transaction transaction) {
+    public Order(OrderType orderType, Stock stock, BigDecimal price, int quantity) {
         this.orderId = UUID.randomUUID();
         this.orderType = orderType;
-        this.stockEntry = stockEntry;
-        this.user = user;
-        this.transaction = transaction;
+        this.stock = stock;
+        this.price = price;
+        this.quantity = quantity;
         this.orderDate = LocalDateTime.now();
+    }
+
+    @Override
+    public String toString() {
+        return "Order{" +
+                "orderId=" + orderId +
+                ", orderType=" + orderType +
+                ", stock=" + stock +
+                ", price=" + price +
+                ", quantity=" + quantity +
+                ", orderDate=" + orderDate +
+                '}';
     }
 }

@@ -1,4 +1,4 @@
-package com.stocktrading.models;
+package com.stocktrading.models.payments;
 
 import java.math.BigDecimal;
 
@@ -19,5 +19,10 @@ public class CardPayment implements PaymentProvider {
     public boolean pay(BigDecimal amount) {
         System.out.println("Paying " + amount.toString() + " using Card.");
         return true;
+    }
+
+    @Override
+    public String toString() {
+        return "CardPayment{}";
     }
 }

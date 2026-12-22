@@ -3,9 +3,9 @@ package com.stocktrading.models;
 import java.util.Objects;
 
 public class Stock {
-    private String stockSymbol;
-    private String company;
-    private String category;
+    private final String stockSymbol;
+    private final String company;
+    private final String category;
 
     public Stock(String stockSymbol, String company, String category) {
         this.stockSymbol = stockSymbol;
@@ -23,7 +23,11 @@ public class Stock {
 
     @Override
     public String toString() {
-        return "Symbol: " +  stockSymbol + ", Company: " + company + ", Category: " + category;
+        return "Stock{" +
+                "stockSymbol='" + stockSymbol + '\'' +
+                ", company='" + company + '\'' +
+                ", category='" + category + '\'' +
+                '}';
     }
 
     @Override
@@ -36,6 +40,6 @@ public class Stock {
 
     @Override
     public int hashCode() {
-        return Objects.hash(stockSymbol, company, category);
+        return Objects.hash(stockSymbol);
     }
 }

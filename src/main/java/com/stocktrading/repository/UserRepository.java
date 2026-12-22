@@ -1,0 +1,30 @@
+package com.stocktrading.repository;
+
+import com.stocktrading.models.Order;
+import com.stocktrading.models.Stock;
+import com.stocktrading.models.StockEntry;
+import com.stocktrading.models.User;
+
+import java.math.BigDecimal;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface UserRepository {
+    void save(User user);
+
+    Optional<User> findById(UUID id);
+
+    Optional<User> findByUsername(String username);
+
+    Optional<User> login(String username, String password);
+
+    void addFunds(BigDecimal amount, User user);
+
+    BigDecimal getFunds(User user);
+
+    StockEntry getStock(Stock stock, User user);
+
+    Order buyStock(Stock stock, BigDecimal price, int quantity, User user);
+
+    Order sellStock(Stock stock, BigDecimal price, int quantity, User user);
+}

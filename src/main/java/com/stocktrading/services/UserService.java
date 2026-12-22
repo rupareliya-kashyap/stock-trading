@@ -1,73 +1,68 @@
 package com.stocktrading.services;
 
+import com.stocktrading.exceptions.InsufficientFundsException;
+import com.stocktrading.exceptions.InsufficientStockException;
 import com.stocktrading.models.Order;
-import com.stocktrading.models.OrderType;
 import com.stocktrading.models.Stock;
 import com.stocktrading.models.StockEntry;
-import com.stocktrading.models.Transaction;
-import com.stocktrading.models.UPIPayment;
 import com.stocktrading.models.User;
+import com.stocktrading.repository.UserRepository;
 import com.stocktrading.session.SessionManager;
 
-import javax.naming.InsufficientResourcesException;
 import java.math.BigDecimal;
-import java.util.List;
-import java.util.Map;
 
 public class UserService {
     private final SessionManager sessionManager;
+    private final UserRepository userRepository;
 
-    public UserService() { sessionManager = SessionManager.getInstance(); }
+    public UserService(UserRepository userRepository) {
+        sessionManager = SessionManager.getInstance();
+        this.userRepository = userRepository;
+    }
 
     public void addFunds(BigDecimal amount) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Amount must be greater than zero");
+        }
         User user = getCurrentUser();
-        user.addFunds(amount);
+        userRepository.addFunds(amount, user);
     }
 
     public BigDecimal getFunds() {
         User user = getCurrentUser();
-        return user.getFunds();
+        return userRepository.getFunds(user);
     }
 
-    public Order buyStock(Stock stock, int quantity) throws InsufficientResourcesException {
+    public Order buyStock(Stock stock, int quantity) {
+        if (quantity <= 0)
+            throw new IllegalArgumentException("Quantity must be positive");
+
         User user = getCurrentUser();
 
-        StockEntry stockEntry = new StockEntry(stock, getCurrentPrice(stock), quantity);
+        BigDecimal price = getCurrentPrice(stock);
+        BigDecimal totalPrice = price.multiply(BigDecimal.valueOf(quantity));
 
-        if (stockEntry.getTotalAmount().compareTo(user.getFunds()) > 0)
-            throw new InsufficientResourcesException("Not enough funds: " + stockEntry.getTotalAmount());
+        if (totalPrice.compareTo(getFunds()) > 0) {
+            throw new InsufficientFundsException("Insufficient Funds");
+        }
 
-        Transaction transaction = new Transaction(new UPIPayment(), stockEntry.getTotalAmount());
-
-        Order order = new Order(OrderType.BUY, stockEntry, user, transaction);
-
-        user.buyStocks(stock, quantity, stockEntry.getTotalAmount());
-        user.addOrder(order);
-
-        return order;
+        return userRepository.buyStock(stock, price, quantity, user);
     }
 
-    public Order sellStock(Stock stock, int quantity) throws InsufficientResourcesException {
+    public Order sellStock(Stock stock, int quantity) {
+        if (quantity <= 0)
+            throw new IllegalArgumentException("Quantity must be positive");
+
         User user = getCurrentUser();
 
-        if (user.getStockQuantity(stock) < quantity)
-            throw new InsufficientResourcesException("Not enough stocks");
+        StockEntry entry = user.getStock(stock);
+        if (entry == null || entry.quantity() < quantity) {
+            throw new InsufficientStockException("Not enough stocks");
+        }
 
-        StockEntry stockEntry = new StockEntry(stock, getCurrentPrice(stock), quantity);
+        BigDecimal price = getCurrentPrice(stock);
 
-        Transaction transaction = new Transaction(new UPIPayment(), stockEntry.getTotalAmount());
-
-        Order order = new Order(OrderType.SELL, stockEntry, user, transaction);
-
-        user.sellStocks(stock, quantity,  stockEntry.getTotalAmount());
-        user.addOrder(order);
-
-        return order;
-    }
-
-    public Map<Stock, Integer> getStocks() {
-        User user = getCurrentUser();
-        return user.getStocks();
+       return userRepository.sellStock(stock, price, quantity, user);
     }
 
     public User getCurrentUser() {
@@ -79,6 +74,6 @@ public class UserService {
     }
 
     public BigDecimal getCurrentPrice(Stock stock) {
-        return BigDecimal.valueOf(50); // temporary simulating stock price
+        return BigDecimal.valueOf(50); // temporary simulating stock price of stock repository
     }
 }

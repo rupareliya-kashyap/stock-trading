@@ -1,19 +1,18 @@
 package com.stocktrading.services;
 
-import com.stocktrading.models.StockEntry;
 import com.stocktrading.models.User;
+import com.stocktrading.repository.UserRepository;
 import com.stocktrading.session.SessionManager;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Optional;
 
 public class AuthService {
     private final SessionManager sessionManager;
-    private final List<User> users = new ArrayList<>();
+    private final UserRepository userRepository;
 
-    public AuthService() {
+    public AuthService(UserRepository userRepository) {
         this.sessionManager = SessionManager.getInstance();
-        users.add(new User("kashyap", "12345"));
+        this.userRepository = userRepository;
     }
 
     public String register(String username, String password) {
@@ -21,13 +20,12 @@ public class AuthService {
             throw new IllegalArgumentException("User already logged in");
         }
 
-        for (User user : users) {
-            if (user.getUsername().equals(username))
-                throw new IllegalArgumentException("Username already exists");
+        if (userRepository.findByUsername(username).isPresent()) {
+            throw new IllegalArgumentException("User with username " + username + " already exists");
         }
 
         User user = new User(username, password);
-        users.add(user);
+        userRepository.save(user);
 
         return "Successfully Registered in!";
     }
@@ -37,14 +35,13 @@ public class AuthService {
             throw new IllegalArgumentException("User already logged in");
         }
 
-        for (User user : users) {
-            if (user.getUsername().equals(username) && user.getPassword().equals(password)) {
-                sessionManager.login(user);
-                return "Successfully logged in!";
-            }
-        }
+        Optional<User> user = userRepository.login(username, password);
 
-        return "Incorrect username or password";
+        if (user.isEmpty())
+            throw new IllegalArgumentException("User with username " + username + " does not exist");
+
+        sessionManager.login(user.get());
+        return "Successfully logged in";
     }
 
     public String logout() {
@@ -58,9 +55,5 @@ public class AuthService {
 
     public boolean isLoggedIn() {
         return sessionManager.isLoggedIn();
-    }
-
-    public List<User> getUsers() {
-        return users;
     }
 }

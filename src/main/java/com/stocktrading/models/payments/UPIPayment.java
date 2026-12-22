@@ -1,7 +1,6 @@
-package com.stocktrading.models;
+package com.stocktrading.models.payments;
 
 import java.math.BigDecimal;
-import java.util.UUID;
 
 public class UPIPayment implements PaymentProvider {
 //    private final String customerUpiId;
@@ -16,5 +15,10 @@ public class UPIPayment implements PaymentProvider {
     public boolean pay(BigDecimal amount) {
         System.out.println("Paying " + amount.toString() + " using UPI.");
         return true;
+    }
+
+    @Override
+    public String toString() {
+        return "UPIPayment{}";
     }
 }

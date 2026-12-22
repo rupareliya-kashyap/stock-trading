@@ -1,4 +1,4 @@
-package com.stocktrading.models;
+package com.stocktrading.models.payments;
 
 import java.math.BigDecimal;
 
