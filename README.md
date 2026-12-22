@@ -51,3 +51,6 @@ Keep this directory if you want to retain the simulator's saved data. Do not edi
 - Java source: `src/main/java/com/stocktrading`
 - Maven configuration: `pom.xml`
 - Runtime data: `data/`
+
+## ER Diagram
+![img.png](src/main/resources/ER.png)
