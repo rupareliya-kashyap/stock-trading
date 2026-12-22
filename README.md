@@ -1,42 +1,53 @@
-# Stock Trading
+# Stock Trading CLI
 
-A Java stockEntry-trading application built with Maven.
+A Java 17 command-line stock-trading simulator built with Maven. It demonstrates object-oriented design, Java collections, file-backed persistence, and scheduled background tasks. It is an educational simulation, not a brokerage or a source of real market prices.
 
-'''
-StockTrading
-Features:
-Users can login to the system with their username and password.
-Users can view their portfolio. 
-Portfolio should include a list of stocks and available funds.
-There should be a functionality to increase available funds.
-Stock entry should include stock details like stock symbol, stock category.
-Application should have some pre-existing stock entries that users can trade.
-Users can buy/sell stock. 
-Users can view transaction history. 
-Where each transaction entry should include stock details (Stock entity), transaction type (Buy/Sell) and quantity of stocks.
-Stock prices should be updated each second with use of multithreading and write stock prices to file.
-For example, There are 3 stocks tcs, infosys and reliance. So 3 files will be created tcs_stock_values.txt, infosys_stock_values.txt, reliance_stock_values.txt. Store stock data for each second since you start the application.
-When a user executes a buy/sell transaction, stock price should be fetched from the stock's respected file. 
+## Features
 
-Implement the above problem statement with a Java CLI based application. Your solution contains the use of Java Collections and OOPs concepts (wherever possible).
-'''
+- Register and log in to a local account.
+- Browse available stocks and view a portfolio with holdings, available funds, live simulated prices, and unrealized profit or loss.
+- Buy and sell shares, add funds, and review order history.
+- Generate a simulated price for each stock every second using scheduled tasks. Prices are read from and appended to per-stock CSV files.
+- Persist user accounts, balances, holdings, and orders in JSON.
 
+The initial stock list is TCS, INFY, and RELIANCE. Prices are generated locally; they are not fetched from an exchange.
 
 ## Requirements
 
 - JDK 17 or newer
-- Apache Maven 3.6.3 or newer
+- Maven (optional when using the included Maven Wrapper)
 
 ## Build
 
+From the project root, run:
+
 ```shell
-mvn clean package
+./mvnw clean package
 ```
 
+On Windows, use `mvnw.cmd clean package`. Alternatively, if Maven is installed, run `mvn clean package`.
+
 ## Run
+
+After building, start the interactive application with:
 
 ```shell
 java -jar target/stockEntry-trading-1.0-SNAPSHOT.jar
 ```
 
-Java source files are under `src/main/java` and use the `com.stocktrading` package namespace.
+Register an account from the main menu, then log in to open the dashboard and place simulated orders. There are no preconfigured accounts.
+
+## Local data
+
+The application creates and updates files in `data/` relative to the working directory:
+
+- `users.json` stores account details, funds, holdings, and order history.
+- `<symbol>_stock.txt` stores timestamped price records in CSV format (for example, `tcs_stock.txt`). Existing price history is used when the application starts again.
+
+Keep this directory if you want to retain the simulator's saved data. Do not edit these files while the application is running.
+
+## Project layout
+
+- Java source: `src/main/java/com/stocktrading`
+- Maven configuration: `pom.xml`
+- Runtime data: `data/`
