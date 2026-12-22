@@ -1,44 +1,81 @@
 package com.stocktrading;
 
+import com.stocktrading.cli.LiveStockSelector;
 import com.stocktrading.exceptions.GlobalExceptionHandler;
 import com.stocktrading.models.Order;
 import com.stocktrading.models.Stock;
 import com.stocktrading.models.StockEntry;
 import com.stocktrading.repository.StockRepository;
-import com.stocktrading.repository.UserRepository;
+import com.stocktrading.repository.impl.FileUserRepository;
 import com.stocktrading.repository.impl.InMemoryStockRepository;
-import com.stocktrading.repository.impl.InMemoryUserRepository;
-import com.stocktrading.services.StockService;
 import com.stocktrading.services.AuthService;
+import com.stocktrading.services.StockService;
 import com.stocktrading.services.UserService;
+import com.stocktrading.stockprice.FileStockPriceRepository;
+import com.stocktrading.stockprice.StockPriceManager;
+import com.stocktrading.stockprice.StockPriceRepository;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.file.Path;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
 
 public class Main {
-    private final static UserRepository userRepository = new InMemoryUserRepository();
-    private final static StockRepository stockRepository = new InMemoryStockRepository();
+    private static final FileUserRepository userRepository =
+            new FileUserRepository(Path.of("data", "users.json"));
+    private static final StockRepository stockRepository = new InMemoryStockRepository();
 
-    private final static AuthService authService = new AuthService(userRepository);
-    private final static StockService stockService = new StockService(stockRepository);
-    private final static UserService userService = new UserService(userRepository);
+    private static final AuthService authService = new AuthService(userRepository);
+    private static final StockService stockService = new StockService(stockRepository);
 
-    public static BigDecimal getPrice(Stock stock) {
-        return BigDecimal.valueOf(50);
+    private static final Scanner scanner = new Scanner(System.in);
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    private static StockPriceManager stockPriceManager;
+    private static UserService userService;
+
+    public static BigDecimal getPrice(Stock stock) throws IOException {
+        return stockPriceManager.getCurrentPrice(stock);
     }
 
     public static void initializeStocks() {
         try {
-            Stock reliance = new Stock("RE", "Reliance", "PETROLEUM");
-            Stock tcs = new Stock("TCS", "Tata Consultation Services", "TECHNOLOGY");
-            Stock infosys = new Stock("INF", "Infosys", "TECHNOLOGY");
+            List<Stock> stocks = List.of(
+                    new Stock("TCS", "Tata Consultancy Services", "IT"),
+                    new Stock("INFY", "Infosys", "IT"),
+                    new Stock("RELIANCE", "Reliance Industries", "ENERGY")
+            );
 
-            stockService.addStock(reliance);
-            stockService.addStock(tcs);
-            stockService.addStock(infosys);
-        } catch(Exception ex) {
+            for (Stock stock : stocks) {
+                stockService.addStock(stock);
+            }
+
+            Map<String, BigDecimal> initialPrices = Map.of(
+                    "TCS", new BigDecimal("3200.00"),
+                    "INFY", new BigDecimal("1500.00"),
+                    "RELIANCE", new BigDecimal("1450.00")
+            );
+
+            StockPriceRepository priceRepository =
+                    new FileStockPriceRepository(Path.of("data"));
+
+            stockPriceManager = new StockPriceManager(stocks, initialPrices, priceRepository);
+            userService = new UserService(userRepository, stockPriceManager);
+
+            stockPriceManager.start();
+
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                if (stockPriceManager != null) {
+                    stockPriceManager.stop();
+                }
+                userRepository.persist();
+            }));
+        } catch (Exception ex) {
             GlobalExceptionHandler.handleException(ex);
         }
     }
@@ -46,100 +83,42 @@ public class Main {
     public static void loggedInUserFunction() {
         while (true) {
             try {
+                String username = userService.getCurrentUser().getUsername();
+                BigDecimal currentFunds = userService.getFunds();
+
+                System.out.println("========================================");
+                System.out.printf("  DASHBOARD | User: %s | Funds: ₹%s%n",
+                        username, formatMoney(currentFunds));
+                System.out.println("========================================");
                 System.out.println("""
-                        1. View available Stocks
-                        2. View your stocks
-                        3. View funds
-                        4. View your Orders
+                        1. View available stocks
+                        2. View portfolio (holdings & funds)
+                        3. View available funds
+                        4. View order history
                         5. Buy stock
                         6. Sell stock
-                        7. add funds
-                        8. Main menu
-                    """);
+                        7. Add funds
+                        8. Return to main menu
+                        """);
 
-                System.out.print("Enter your choice: ");
-                Scanner scanner = new Scanner(System.in);
-                int choice = scanner.nextInt();
+                Integer choice = readInt("Enter your choice (1-8): ");
+                if (choice == null) {
+                    continue;
+                }
 
-                List<Stock> stockList = stockService.getStockList();
-
-                if (choice == 1) {
-                    for (Stock stock : stockList) {
-                        System.out.println(stock + ", Price: " + getPrice(stock));
+                switch (choice) {
+                    case 1 -> handleViewAvailableStocks();
+                    case 2 -> handleViewPortfolio();
+                    case 3 -> handleViewFunds();
+                    case 4 -> handleViewOrders();
+                    case 5 -> handleBuyStock();
+                    case 6 -> handleSellStock();
+                    case 7 -> handleAddFunds();
+                    case 8 -> {
+                        System.out.println("Returning to main menu...");
+                        return;
                     }
-                }
-
-                else if (choice == 2) {
-                    Map<Stock, StockEntry> stocks = userService.getHoldings();
-                    for (Stock stock : stocks.keySet()) {
-                        System.out.println(stock + ", details: " + stocks.get(stock));
-                    }
-                }
-
-                else if(choice == 3) {
-                    BigDecimal funds = userService.getFunds();
-                    System.out.println("Funds: " + funds);
-                }
-
-                else if (choice == 4) {
-                    List<Order> orders = userService.getOrders();
-                    for (Order order : orders) {
-                        System.out.println(order);
-                    }
-                }
-
-                else if (choice == 5) {
-                    System.out.print("Type the stock symbol: ");
-                    String stockSymbol = scanner.next();
-                    boolean check = false;
-
-                    for (Stock stock : stockList) {
-                        if (stock.getStockSymbol().equals(stockSymbol)) {
-                            System.out.print("Enter quantity: ");
-                            int  quantity = scanner.nextInt();
-                            userService.buyStock(stock, quantity);
-                            check = true;
-                            break;
-                        }
-                    }
-
-                    if (!check) {
-                        throw new IllegalArgumentException("Invalid stock symbol");
-                    }
-                }
-
-                else if(choice == 6) {
-                    System.out.print("Type the stock symbol: ");
-                    String stockSymbol = scanner.next();
-                    boolean check = false;
-
-                    for (Stock stock : stockList) {
-                        if (stock.getStockSymbol().equals(stockSymbol)) {
-                            System.out.print("Enter quantity: ");
-                            int  quantity = scanner.nextInt();
-                            userService.sellStock(stock, quantity);
-                            check = true;
-                            break;
-                        }
-                    }
-
-                    if (!check) {
-                        throw new IllegalArgumentException("Invalid stock symbol");
-                    }
-                }
-
-                else if (choice == 7) {
-                    System.out.print("Enter amount to add to funds: ");
-                    BigDecimal newFunds = scanner.nextBigDecimal();
-                    userService.addFunds(newFunds);
-                }
-
-                else if (choice == 8) {
-                    break;
-                }
-
-                else {
-                    throw new IllegalArgumentException("Invalid choice");
+                    default -> System.out.println("Invalid choice. Please enter a number between 1 and 8.");
                 }
             } catch (Exception ex) {
                 GlobalExceptionHandler.handleException(ex);
@@ -149,55 +128,337 @@ public class Main {
         }
     }
 
+    private static void handleViewAvailableStocks() throws IOException {
+        List<Stock> stockList = stockService.getStockList();
+        System.out.println("\n--- Available Stocks (Live Prices) ---");
+        System.out.printf("%-10s | %-28s | %-10s | %12s%n", "SYMBOL", "COMPANY", "CATEGORY", "PRICE (₹)");
+        System.out.println("-".repeat(70));
+        for (Stock stock : stockList) {
+            System.out.printf("%-10s | %-28s | %-10s | %12s%n",
+                    stock.getStockSymbol(),
+                    stock.getCompany(),
+                    stock.getCategory(),
+                    formatMoney(getPrice(stock)));
+        }
+    }
+
+    private static void handleViewPortfolio() throws IOException {
+        Map<Stock, StockEntry> holdings = userService.getHoldings();
+        BigDecimal funds = userService.getFunds();
+
+        System.out.println("\n--- Your Portfolio ---");
+        if (holdings.isEmpty()) {
+            System.out.println("You currently do not hold any stocks.");
+        } else {
+            BigDecimal totalValue = BigDecimal.ZERO;
+            System.out.printf("%-10s | %-10s | %6s | %12s | %12s | %12s%n",
+                    "SYMBOL", "CATEGORY", "QTY", "AVG BUY (₹)", "LIVE (₹)", "P&L (₹)");
+            System.out.println("-".repeat(76));
+
+            for (Map.Entry<Stock, StockEntry> entry : holdings.entrySet()) {
+                Stock stock = entry.getKey();
+                StockEntry holding = entry.getValue();
+                BigDecimal livePrice = getPrice(stock);
+                BigDecimal value = livePrice.multiply(BigDecimal.valueOf(holding.quantity()));
+                BigDecimal cost = holding.averagePurchasePrice().multiply(BigDecimal.valueOf(holding.quantity()));
+                BigDecimal pnl = value.subtract(cost);
+                totalValue = totalValue.add(value);
+
+                System.out.printf("%-10s | %-10s | %6d | %12s | %12s | %12s%n",
+                        stock.getStockSymbol(),
+                        stock.getCategory(),
+                        holding.quantity(),
+                        formatMoney(holding.averagePurchasePrice()),
+                        formatMoney(livePrice),
+                        formatMoney(pnl));
+            }
+            System.out.println("-".repeat(76));
+            System.out.printf("Total Holdings Value : ₹%s%n", formatMoney(totalValue));
+        }
+        System.out.printf("Available Funds      : ₹%s%n", formatMoney(funds));
+    }
+
+    private static void handleViewFunds() {
+        BigDecimal funds = userService.getFunds();
+        System.out.printf("%nAvailable Funds: ₹%s%n", formatMoney(funds));
+    }
+
+    private static void handleViewOrders() {
+        List<Order> orders = userService.getOrders();
+        System.out.println("\n--- Order / Transaction History ---");
+        if (orders.isEmpty()) {
+            System.out.println("No orders placed yet.");
+            return;
+        }
+
+        System.out.printf("%-5s | %-10s | %-10s | %5s | %11s | %12s | %-19s%n",
+                "TYPE", "SYMBOL", "CATEGORY", "QTY", "PRICE (₹)", "TOTAL (₹)", "DATE");
+        System.out.println("-".repeat(88));
+        for (Order order : orders) {
+            BigDecimal total = order.getPrice().multiply(BigDecimal.valueOf(order.getQuantity()));
+            System.out.printf("%-5s | %-10s | %-10s | %5d | %11s | %12s | %-19s%n",
+                    order.getOrderType(),
+                    order.getStock().getStockSymbol(),
+                    order.getStock().getCategory(),
+                    order.getQuantity(),
+                    formatMoney(order.getPrice()),
+                    formatMoney(total),
+                    order.getOrderDate().format(DATE_FORMATTER));
+        }
+    }
+
+    private static void handleBuyStock() {
+        List<Stock> stockList = stockService.getStockList();
+        if (stockList.isEmpty()) {
+            System.out.println("\nNo stocks are available to buy right now.");
+            return;
+        }
+
+        int selectedIndex = LiveStockSelector.select(
+                "Select a stock to BUY:",
+                () -> {
+                    List<String> rows = new ArrayList<>();
+                    for (Stock stock : stockList) {
+                        BigDecimal price = userService.getCurrentPrice(stock);
+                        rows.add(String.format("%-10s | %-28s | %-8s | ₹%s",
+                                stock.getStockSymbol(),
+                                stock.getCompany(),
+                                stock.getCategory(),
+                                formatMoney(price)));
+                    }
+                    return rows;
+                },
+                scanner
+        );
+
+        if (selectedIndex < 0) {
+            System.out.println("Purchase cancelled.");
+            return;
+        }
+
+        Stock selected = stockList.get(selectedIndex);
+        BigDecimal latestPrice = userService.getCurrentPrice(selected);
+        BigDecimal funds = userService.getFunds();
+
+        System.out.println("\n--- Selected Stock Details ---");
+        System.out.printf("Symbol          : %s%n", selected.getStockSymbol());
+        System.out.printf("Company         : %s%n", selected.getCompany());
+        System.out.printf("Category        : %s%n", selected.getCategory());
+        System.out.printf("Current Price   : ₹%s%n", formatMoney(latestPrice));
+        System.out.printf("Available Funds : ₹%s%n", formatMoney(funds));
+
+        Integer quantity = readInt("Enter quantity to buy (0 to cancel): ");
+        if (quantity == null || quantity == 0) {
+            System.out.println("Purchase cancelled.");
+            return;
+        }
+
+        Order order = userService.buyStock(selected, quantity);
+        BigDecimal totalCost = order.getPrice().multiply(BigDecimal.valueOf(order.getQuantity()));
+
+        System.out.println("\n✓ Purchase Successful!");
+        System.out.printf("Order ID        : %s%n", order.getOrderId());
+        System.out.printf("Stock           : %s (%s)%n", selected.getStockSymbol(), selected.getCompany());
+        System.out.printf("Quantity Bought : %d%n", order.getQuantity());
+        System.out.printf("Price per Share : ₹%s%n", formatMoney(order.getPrice()));
+        System.out.printf("Total Cost      : ₹%s%n", formatMoney(totalCost));
+        System.out.printf("Remaining Funds : ₹%s%n", formatMoney(userService.getFunds()));
+    }
+
+    private static void handleSellStock() {
+        Map<Stock, StockEntry> holdingsMap = userService.getHoldings();
+        if (holdingsMap.isEmpty()) {
+            System.out.println("\nYou do not have any stock holdings to sell.");
+            return;
+        }
+
+        List<Map.Entry<Stock, StockEntry>> holdingList = new ArrayList<>(holdingsMap.entrySet());
+
+        int selectedIndex = LiveStockSelector.select(
+                "Select a holding to SELL:",
+                () -> {
+                    List<String> rows = new ArrayList<>();
+                    for (Map.Entry<Stock, StockEntry> entry : holdingList) {
+                        Stock stock = entry.getKey();
+                        StockEntry holding = entry.getValue();
+                        BigDecimal livePrice = userService.getCurrentPrice(stock);
+                        rows.add(String.format("%-10s | Qty: %-5d | Avg Buy: ₹%-10s | Live: ₹%s",
+                                stock.getStockSymbol(),
+                                holding.quantity(),
+                                formatMoney(holding.averagePurchasePrice()),
+                                formatMoney(livePrice)));
+                    }
+                    return rows;
+                },
+                scanner
+        );
+
+        if (selectedIndex < 0) {
+            System.out.println("Sale cancelled.");
+            return;
+        }
+
+        Map.Entry<Stock, StockEntry> selectedEntry = holdingList.get(selectedIndex);
+        Stock selected = selectedEntry.getKey();
+        StockEntry holding = selectedEntry.getValue();
+        BigDecimal latestPrice = userService.getCurrentPrice(selected);
+
+        System.out.println("\n--- Selected Holding Details ---");
+        System.out.printf("Symbol          : %s%n", selected.getStockSymbol());
+        System.out.printf("Company         : %s%n", selected.getCompany());
+        System.out.printf("Category        : %s%n", selected.getCategory());
+        System.out.printf("Owned Quantity  : %d%n", holding.quantity());
+        System.out.printf("Avg Buy Price   : ₹%s%n", formatMoney(holding.averagePurchasePrice()));
+        System.out.printf("Current Price   : ₹%s%n", formatMoney(latestPrice));
+
+        Integer quantity = readInt("Enter quantity to sell (0 to cancel): ");
+        if (quantity == null || quantity == 0) {
+            System.out.println("Sale cancelled.");
+            return;
+        }
+
+        Order order = userService.sellStock(selected, quantity);
+        BigDecimal totalProceeds = order.getPrice().multiply(BigDecimal.valueOf(order.getQuantity()));
+
+        System.out.println("\n✓ Sale Successful!");
+        System.out.printf("Order ID        : %s%n", order.getOrderId());
+        System.out.printf("Stock           : %s (%s)%n", selected.getStockSymbol(), selected.getCompany());
+        System.out.printf("Quantity Sold   : %d%n", order.getQuantity());
+        System.out.printf("Price per Share : ₹%s%n", formatMoney(order.getPrice()));
+        System.out.printf("Total Proceeds  : ₹%s%n", formatMoney(totalProceeds));
+        System.out.printf("Updated Funds   : ₹%s%n", formatMoney(userService.getFunds()));
+    }
+
+    private static void handleAddFunds() {
+        System.out.printf("%nCurrent Funds: ₹%s%n", formatMoney(userService.getFunds()));
+        BigDecimal amount = readBigDecimal("Enter amount to add (₹): ");
+        if (amount == null) {
+            return;
+        }
+
+        userService.addFunds(amount);
+        System.out.printf("✓ ₹%s added successfully! New balance: ₹%s%n",
+                formatMoney(amount), formatMoney(userService.getFunds()));
+    }
+
+    private static String readNonEmpty(String prompt) {
+        System.out.print(prompt);
+        if (!scanner.hasNextLine()) {
+            return null;
+        }
+        String input = scanner.nextLine().trim();
+        if (input.isEmpty()) {
+            System.out.println("Input cannot be empty.");
+            return null;
+        }
+        return input;
+    }
+
+    private static Integer readInt(String prompt) {
+        System.out.print(prompt);
+        if (!scanner.hasNextLine()) {
+            return null;
+        }
+        String input = scanner.nextLine().trim();
+        try {
+            return Integer.parseInt(input);
+        } catch (NumberFormatException ex) {
+            System.out.println("Invalid input. Please enter a whole number.");
+            return null;
+        }
+    }
+
+    private static BigDecimal readBigDecimal(String prompt) {
+        System.out.print(prompt);
+        if (!scanner.hasNextLine()) {
+            return null;
+        }
+        String input = scanner.nextLine().trim();
+        try {
+            return new BigDecimal(input);
+        } catch (NumberFormatException ex) {
+            System.out.println("Invalid input. Please enter a valid amount (e.g. 5000 or 2500.50).");
+            return null;
+        }
+    }
+
+    private static String formatMoney(BigDecimal value) {
+        return value.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
     public static void main(String[] args) {
         initializeStocks();
 
+        System.out.println("========================================");
+        System.out.println("   Welcome to Stock Trading CLI App");
+        System.out.println("========================================\n");
+
         while (true) {
             try {
-                System.out.println("""
-                        1. Register
-                        2. Login
-                        3. Logout
-                        4. Quit
-                    """);
-
-                System.out.print("Enter your choice: ");
-                Scanner scanner = new Scanner(System.in);
-                int choice = scanner.nextInt();
-
-                if (choice == 1) {
-                    System.out.print("Enter your username: ");
-                    String username = scanner.next();
-                    System.out.print("Enter your password: ");
-                    String password = scanner.next();
-                    String output = authService.register(username, password);
-                    System.out.println(output);
+                boolean loggedIn = authService.isLoggedIn();
+                System.out.println("-------------- MAIN MENU ---------------");
+                if (loggedIn) {
+                    System.out.println("Logged in as: " + userService.getCurrentUser().getUsername());
+                    System.out.println("""
+                            1. Register (logout first)
+                            2. Open Dashboard
+                            3. Logout
+                            4. Quit
+                            """);
+                } else {
+                    System.out.println("""
+                            1. Register
+                            2. Login
+                            3. Logout
+                            4. Quit
+                            """);
                 }
 
-                else if (choice == 2) {
-                    System.out.print("Enter your username: ");
-                    String username = scanner.next();
-                    System.out.print("Enter your password: ");
-                    String password = scanner.next();
-                    String output = authService.login(username, password);
-                    System.out.println(output);
-                }
-
-                else if (choice == 3) {
-                    String output = authService.logout();
-                    System.out.println(output);
-                }
-
-                else if (choice == 4) {
-                    System.exit(0);
-                }
-
-                if (authService.isLoggedIn()) {
+                Integer choice = readInt("Enter your choice (1-4): ");
+                if (choice == null) {
                     System.out.println();
-                    loggedInUserFunction();
+                    continue;
                 }
 
-            } catch(Exception ex) {
+                switch (choice) {
+                    case 1 -> {
+                        String username = readNonEmpty("Enter username: ");
+                        if (username == null) break;
+                        String password = readNonEmpty("Enter password: ");
+                        if (password == null) break;
+                        String output = authService.register(username, password);
+                        System.out.println("✓ " + output);
+                    }
+                    case 2 -> {
+                        if (loggedIn) {
+                            System.out.println();
+                            loggedInUserFunction();
+                        } else {
+                            String username = readNonEmpty("Enter username: ");
+                            if (username == null) break;
+                            String password = readNonEmpty("Enter password: ");
+                            if (password == null) break;
+                            String output = authService.login(username, password);
+                            System.out.println("✓ " + output + " Welcome, " + username + "!\n");
+                            loggedInUserFunction();
+                        }
+                    }
+                    case 3 -> {
+                        String output = authService.logout();
+                        System.out.println("✓ " + output);
+                    }
+                    case 4 -> {
+                        System.out.println("Saving data and exiting. Goodbye!");
+                        if (stockPriceManager != null) {
+                            stockPriceManager.stop();
+                        }
+                        userRepository.persist();
+                        scanner.close();
+                        System.exit(0);
+                    }
+                    default -> System.out.println("Invalid choice. Please enter a number between 1 and 4.");
+                }
+            } catch (Exception ex) {
                 GlobalExceptionHandler.handleException(ex);
             }
 

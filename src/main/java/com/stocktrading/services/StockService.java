@@ -3,7 +3,6 @@ package com.stocktrading.services;
 import com.stocktrading.models.Stock;
 import com.stocktrading.repository.StockRepository;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class StockService {

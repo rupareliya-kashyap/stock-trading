@@ -8,7 +8,10 @@ import com.stocktrading.models.StockEntry;
 import com.stocktrading.models.User;
 import com.stocktrading.repository.UserRepository;
 import com.stocktrading.session.SessionManager;
+import com.stocktrading.stockprice.StockPriceManager;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -16,10 +19,12 @@ import java.util.Map;
 public class UserService {
     private final SessionManager sessionManager;
     private final UserRepository userRepository;
+    private final StockPriceManager stockPriceManager;
 
-    public UserService(UserRepository userRepository) {
+    public UserService(UserRepository userRepository, StockPriceManager stockPriceManager) {
         sessionManager = SessionManager.getInstance();
         this.userRepository = userRepository;
+        this.stockPriceManager = stockPriceManager;
     }
 
     public void addFunds(BigDecimal amount) {
@@ -86,6 +91,10 @@ public class UserService {
     }
 
     public BigDecimal getCurrentPrice(Stock stock) {
-        return BigDecimal.valueOf(50); // temporary simulating stock price of stock repository
+        try {
+            return stockPriceManager.getCurrentPrice(stock);
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Failed to fetch price for " + stock.getStockSymbol(), ex);
+        }
     }
 }

@@ -13,12 +13,40 @@ public class Order {
     private final LocalDateTime orderDate;
 
     public Order(OrderType orderType, Stock stock, BigDecimal price, int quantity) {
-        this.orderId = UUID.randomUUID();
+        this(UUID.randomUUID(), orderType, stock, price, quantity, LocalDateTime.now());
+    }
+
+    public Order(UUID orderId, OrderType orderType, Stock stock, BigDecimal price, int quantity, LocalDateTime orderDate) {
+        this.orderId = orderId;
         this.orderType = orderType;
         this.stock = stock;
         this.price = price;
         this.quantity = quantity;
-        this.orderDate = LocalDateTime.now();
+        this.orderDate = orderDate;
+    }
+
+    public UUID getOrderId() {
+        return orderId;
+    }
+
+    public OrderType getOrderType() {
+        return orderType;
+    }
+
+    public Stock getStock() {
+        return stock;
+    }
+
+    public BigDecimal getPrice() {
+        return price;
+    }
+
+    public int getQuantity() {
+        return quantity;
+    }
+
+    public LocalDateTime getOrderDate() {
+        return orderDate;
     }
 
     @Override

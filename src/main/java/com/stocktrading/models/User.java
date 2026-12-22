@@ -23,6 +23,24 @@ public class User {
         this.funds = BigDecimal.ZERO;
     }
 
+    public User(UUID userId,
+                String username,
+                String password,
+                BigDecimal funds,
+                Map<Stock, StockEntry> holdings,
+                List<Order> orders) {
+        this.userId = userId;
+        this.username = username;
+        this.password = password;
+        this.funds = funds != null ? funds : BigDecimal.ZERO;
+        if (holdings != null) {
+            this.holdings.putAll(holdings);
+        }
+        if (orders != null) {
+            this.orders.addAll(orders);
+        }
+    }
+
     public UUID getUserId() {
         return userId;
     }
