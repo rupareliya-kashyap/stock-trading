@@ -1,6 +1,13 @@
 package com.stocktrading;
 
+import com.stocktrading.exceptions.GlobalExceptionHandler;
+import com.stocktrading.models.Order;
 import com.stocktrading.models.Stock;
+import com.stocktrading.models.StockEntry;
+import com.stocktrading.repository.StockRepository;
+import com.stocktrading.repository.UserRepository;
+import com.stocktrading.repository.impl.InMemoryStockRepository;
+import com.stocktrading.repository.impl.InMemoryUserRepository;
 import com.stocktrading.services.StockService;
 import com.stocktrading.services.AuthService;
 import com.stocktrading.services.UserService;
@@ -11,9 +18,12 @@ import java.util.Map;
 import java.util.Scanner;
 
 public class Main {
-    private final static AuthService authService = new AuthService();
-    private final static StockService stockService = new StockService();
-    private final static UserService userService = new UserService();
+    private final static UserRepository userRepository = new InMemoryUserRepository();
+    private final static StockRepository stockRepository = new InMemoryStockRepository();
+
+    private final static AuthService authService = new AuthService(userRepository);
+    private final static StockService stockService = new StockService(stockRepository);
+    private final static UserService userService = new UserService(userRepository);
 
     public static BigDecimal getPrice(Stock stock) {
         return BigDecimal.valueOf(50);
@@ -29,7 +39,7 @@ public class Main {
             stockService.addStock(tcs);
             stockService.addStock(infosys);
         } catch(Exception ex) {
-            System.out.println("Exception: " + ex.getMessage());
+            GlobalExceptionHandler.handleException(ex);
         }
     }
 
@@ -40,10 +50,11 @@ public class Main {
                         1. View available Stocks
                         2. View your stocks
                         3. View funds
-                        4. Buy stock
-                        5. Sell stock
-                        6. add funds
-                        7. Main menu
+                        4. View your Orders
+                        5. Buy stock
+                        6. Sell stock
+                        7. add funds
+                        8. Main menu
                     """);
 
                 System.out.print("Enter your choice: ");
@@ -59,9 +70,9 @@ public class Main {
                 }
 
                 else if (choice == 2) {
-                    Map<Stock, Integer> stocks = userService.getStocks();
+                    Map<Stock, StockEntry> stocks = userService.getHoldings();
                     for (Stock stock : stocks.keySet()) {
-                        System.out.println(stock + ", quantity: " + stocks.get(stock));
+                        System.out.println(stock + ", details: " + stocks.get(stock));
                     }
                 }
 
@@ -71,6 +82,13 @@ public class Main {
                 }
 
                 else if (choice == 4) {
+                    List<Order> orders = userService.getOrders();
+                    for (Order order : orders) {
+                        System.out.println(order);
+                    }
+                }
+
+                else if (choice == 5) {
                     System.out.print("Type the stock symbol: ");
                     String stockSymbol = scanner.next();
                     boolean check = false;
@@ -90,7 +108,7 @@ public class Main {
                     }
                 }
 
-                else if(choice == 5) {
+                else if(choice == 6) {
                     System.out.print("Type the stock symbol: ");
                     String stockSymbol = scanner.next();
                     boolean check = false;
@@ -110,13 +128,13 @@ public class Main {
                     }
                 }
 
-                else if (choice == 6) {
+                else if (choice == 7) {
                     System.out.print("Enter amount to add to funds: ");
                     BigDecimal newFunds = scanner.nextBigDecimal();
-                    userService.addFunds(newFunds);;
+                    userService.addFunds(newFunds);
                 }
 
-                else if (choice == 7) {
+                else if (choice == 8) {
                     break;
                 }
 
@@ -124,7 +142,7 @@ public class Main {
                     throw new IllegalArgumentException("Invalid choice");
                 }
             } catch (Exception ex) {
-                System.out.println("Exception: " + ex.getMessage());
+                GlobalExceptionHandler.handleException(ex);
             }
 
             System.out.println();
@@ -154,17 +172,23 @@ public class Main {
                     String password = scanner.next();
                     String output = authService.register(username, password);
                     System.out.println(output);
-                }  else if (choice == 2) {
+                }
+
+                else if (choice == 2) {
                     System.out.print("Enter your username: ");
                     String username = scanner.next();
                     System.out.print("Enter your password: ");
                     String password = scanner.next();
                     String output = authService.login(username, password);
                     System.out.println(output);
-                } else if (choice == 3) {
+                }
+
+                else if (choice == 3) {
                     String output = authService.logout();
                     System.out.println(output);
-                } else if (choice == 4) {
+                }
+
+                else if (choice == 4) {
                     System.exit(0);
                 }
 
@@ -174,7 +198,7 @@ public class Main {
                 }
 
             } catch(Exception ex) {
-                System.out.println("Exception: " + ex.getMessage() );
+                GlobalExceptionHandler.handleException(ex);
             }
 
             System.out.println();

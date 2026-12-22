@@ -8,6 +8,7 @@ import com.stocktrading.models.User;
 import com.stocktrading.repository.UserRepository;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -77,5 +78,15 @@ public class InMemoryUserRepository implements UserRepository {
         user.sellStock(stock, price, quantity);
 
         return order;
+    }
+
+    @Override
+    public Map<Stock, StockEntry> getHoldings(User user) {
+        return user.getHoldings();
+    }
+
+    @Override
+    public List<Order> getOrders(User user) {
+        return user.getOrders();
     }
 }

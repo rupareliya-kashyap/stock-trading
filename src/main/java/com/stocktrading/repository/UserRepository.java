@@ -6,6 +6,8 @@ import com.stocktrading.models.StockEntry;
 import com.stocktrading.models.User;
 
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,4 +29,8 @@ public interface UserRepository {
     Order buyStock(Stock stock, BigDecimal price, int quantity, User user);
 
     Order sellStock(Stock stock, BigDecimal price, int quantity, User user);
+
+    Map<Stock, StockEntry> getHoldings(User user);
+
+    List<Order> getOrders(User user);
 }

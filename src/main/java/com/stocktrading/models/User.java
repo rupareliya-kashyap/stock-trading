@@ -82,6 +82,10 @@ public class User {
         return Collections.unmodifiableMap(holdings);
     }
 
+    public List<Order> getOrders() {
+        return Collections.unmodifiableList(orders);
+    }
+
     @Override
     public String toString() {
         return "User{" +

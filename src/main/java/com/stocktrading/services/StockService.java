@@ -1,23 +1,23 @@
 package com.stocktrading.services;
 
 import com.stocktrading.models.Stock;
+import com.stocktrading.repository.StockRepository;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class StockService {
-    private final List<Stock> stockList = new ArrayList<>();
+    private final StockRepository stockRepository;
+
+    public StockService(StockRepository stockRepository) {
+        this.stockRepository = stockRepository;
+    }
 
     public void addStock(Stock stock) {
-        for (Stock s : stockList) {
-            if (s.getStockSymbol().equals(stock.getStockSymbol()) || s.getCompany().equals(stock.getCompany())) {
-                throw new IllegalArgumentException("Stock already exists");
-            }
-        }
-        stockList.add(stock);
+        stockRepository.addStock(stock);
     }
 
     public List<Stock> getStockList() {
-        return stockList;
+        return stockRepository.getStockList();
     }
 }

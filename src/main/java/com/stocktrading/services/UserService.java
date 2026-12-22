@@ -10,6 +10,8 @@ import com.stocktrading.repository.UserRepository;
 import com.stocktrading.session.SessionManager;
 
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
 
 public class UserService {
     private final SessionManager sessionManager;
@@ -63,6 +65,16 @@ public class UserService {
         BigDecimal price = getCurrentPrice(stock);
 
        return userRepository.sellStock(stock, price, quantity, user);
+    }
+
+    public Map<Stock, StockEntry> getHoldings() {
+        User user = getCurrentUser();
+        return userRepository.getHoldings(user);
+    }
+
+    public List<Order> getOrders() {
+        User user = getCurrentUser();
+        return userRepository.getOrders(user);
     }
 
     public User getCurrentUser() {
