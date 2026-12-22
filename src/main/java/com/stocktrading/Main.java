@@ -142,40 +142,57 @@ public class Main {
         }
     }
 
-    private static void handleViewPortfolio() throws IOException {
+    private static void handleViewPortfolio() {
         Map<Stock, StockEntry> holdings = userService.getHoldings();
         BigDecimal funds = userService.getFunds();
 
-        System.out.println("\n--- Your Portfolio ---");
         if (holdings.isEmpty()) {
+            System.out.println("\n--- Your Portfolio ---");
             System.out.println("You currently do not hold any stocks.");
-        } else {
-            BigDecimal totalValue = BigDecimal.ZERO;
-            System.out.printf("%-10s | %-10s | %6s | %12s | %12s | %12s%n",
-                    "SYMBOL", "CATEGORY", "QTY", "AVG BUY (₹)", "LIVE (₹)", "P&L (₹)");
-            System.out.println("-".repeat(76));
-
-            for (Map.Entry<Stock, StockEntry> entry : holdings.entrySet()) {
-                Stock stock = entry.getKey();
-                StockEntry holding = entry.getValue();
-                BigDecimal livePrice = getPrice(stock);
-                BigDecimal value = livePrice.multiply(BigDecimal.valueOf(holding.quantity()));
-                BigDecimal cost = holding.averagePurchasePrice().multiply(BigDecimal.valueOf(holding.quantity()));
-                BigDecimal pnl = value.subtract(cost);
-                totalValue = totalValue.add(value);
-
-                System.out.printf("%-10s | %-10s | %6d | %12s | %12s | %12s%n",
-                        stock.getStockSymbol(),
-                        stock.getCategory(),
-                        holding.quantity(),
-                        formatMoney(holding.averagePurchasePrice()),
-                        formatMoney(livePrice),
-                        formatMoney(pnl));
-            }
-            System.out.println("-".repeat(76));
-            System.out.printf("Total Holdings Value : ₹%s%n", formatMoney(totalValue));
+            System.out.printf("Available Funds : ₹%s%n", formatMoney(funds));
+            return;
         }
-        System.out.printf("Available Funds      : ₹%s%n", formatMoney(funds));
+
+        LiveStockSelector.displayLive(
+                () -> {
+                    StringBuilder sb = new StringBuilder();
+                    BigDecimal totalValue = BigDecimal.ZERO;
+                    BigDecimal totalCost = BigDecimal.ZERO;
+
+                    sb.append("--- Your Portfolio (Live Prices & P&L) ---\n");
+                    sb.append(String.format("%-10s | %-10s | %6s | %12s | %12s | %12s%n",
+                            "SYMBOL", "CATEGORY", "QTY", "AVG BUY (₹)", "LIVE (₹)", "P&L (₹)"));
+                    sb.append("-".repeat(76)).append("\n");
+
+                    for (Map.Entry<Stock, StockEntry> entry : holdings.entrySet()) {
+                        Stock stock = entry.getKey();
+                        StockEntry holding = entry.getValue();
+                        BigDecimal livePrice = userService.getCurrentPrice(stock);
+                        BigDecimal value = livePrice.multiply(BigDecimal.valueOf(holding.quantity()));
+                        BigDecimal cost = holding.averagePurchasePrice().multiply(BigDecimal.valueOf(holding.quantity()));
+                        BigDecimal pnl = value.subtract(cost);
+                        totalValue = totalValue.add(value);
+                        totalCost = totalCost.add(cost);
+
+                        sb.append(String.format("%-10s | %-10s | %6d | %12s | %12s | %12s%n",
+                                stock.getStockSymbol(),
+                                stock.getCategory(),
+                                holding.quantity(),
+                                formatMoney(holding.averagePurchasePrice()),
+                                formatMoney(livePrice),
+                                formatMoney(pnl)));
+                    }
+
+                    BigDecimal totalPnl = totalValue.subtract(totalCost);
+                    sb.append("-".repeat(76)).append("\n");
+                    sb.append(String.format("Total Holdings Value : ₹%s%n", formatMoney(totalValue)));
+                    sb.append(String.format("Total P&L            : ₹%s%n", formatMoney(totalPnl)));
+                    sb.append(String.format("Available Funds      : ₹%s%n", formatMoney(funds)));
+                    sb.append("\nPress any key (or Enter) to return to dashboard...");
+                    return sb.toString();
+                },
+                scanner
+        );
     }
 
     private static void handleViewFunds() {

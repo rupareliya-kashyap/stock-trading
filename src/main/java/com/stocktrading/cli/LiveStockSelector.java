@@ -19,7 +19,6 @@ public final class LiveStockSelector {
 
     private static final String ESC = "\033";
     private static final String CLEAR_SCREEN = ESC + "[H" + ESC + "[2J" + ESC + "[3J";
-    private static final String CLEAR_LINE = ESC + "[2K";
     private static final String HIDE_CURSOR = ESC + "[?25l";
     private static final String SHOW_CURSOR = ESC + "[?25h";
     private static final String RESET = ESC + "[0m";
@@ -50,6 +49,71 @@ public final class LiveStockSelector {
         }
 
         return selectFallbackNumbered(title, rowSupplier, scanner);
+    }
+
+    /**
+     * Continuously clears the screen and renders the frame returned by {@code frameSupplier}
+     * until the user presses any key (in TTY mode) or Enter (in non-TTY fallback mode).
+     */
+    public static void displayLive(Supplier<String> frameSupplier, Scanner scanner) {
+        String savedStty = getSttyState();
+        if (savedStty != null) {
+            boolean rawEnabled = false;
+            try (InputStream ttyIn = new FileInputStream("/dev/tty")) {
+                runStty("-icanon", "-echo", "min", "0", "time", "1");
+                rawEnabled = true;
+
+                System.out.print(HIDE_CURSOR);
+                System.out.flush();
+
+                long lastRenderTime = 0L;
+                while (true) {
+                    long now = System.currentTimeMillis();
+                    if (now - lastRenderTime >= 500) {
+                        System.out.print(CLEAR_SCREEN + frameSupplier.get());
+                        System.out.flush();
+                        lastRenderTime = now;
+                    }
+
+                    int ch = ttyIn.read();
+                    if (ch != -1) {
+                        return;
+                    }
+                }
+            } catch (IOException ignored) {
+                return;
+            } finally {
+                System.out.print(SHOW_CURSOR + RESET);
+                System.out.flush();
+                if (rawEnabled) {
+                    try {
+                        runStty(savedStty);
+                    } catch (IOException ignored) {
+                        // Best-effort restore
+                    }
+                }
+                System.out.println();
+            }
+        }
+
+        // Non-TTY fallback: refresh every 1s until user presses Enter
+        ScheduledExecutorService refresher = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "LiveViewFallbackRefresher");
+            t.setDaemon(true);
+            return t;
+        });
+        try {
+            refresher.scheduleAtFixedRate(() -> {
+                System.out.print(CLEAR_SCREEN + frameSupplier.get());
+                System.out.flush();
+            }, 0, 1, TimeUnit.SECONDS);
+
+            if (scanner.hasNextLine()) {
+                scanner.nextLine();
+            }
+        } finally {
+            refresher.shutdownNow();
+        }
     }
 
     private static int selectInteractiveTty(
