@@ -26,7 +26,7 @@ public class FileStockPriceRepository implements StockPriceRepository {
 
     private Path getFilePath(Stock stock) {
 
-        String symbol = stock.getStockSymbol();
+        String symbol = stock.stockSymbol();
 
         if (!symbol.matches("[A-Z0-9_-]+")) {
             throw new IllegalArgumentException("Invalid stock symbol");
@@ -37,7 +37,7 @@ public class FileStockPriceRepository implements StockPriceRepository {
 
     private Object getLock(Stock stock) {
         return fileLocks.computeIfAbsent(
-                stock.getStockSymbol(),
+                stock.stockSymbol(),
                 key -> new Object()
         );
     }

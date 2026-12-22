@@ -6,6 +6,7 @@ import com.stocktrading.models.Stock;
 import com.stocktrading.models.StockEntry;
 import com.stocktrading.models.User;
 import com.stocktrading.repository.UserRepository;
+import com.stocktrading.repository.UserStorage;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -16,10 +17,27 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class InMemoryUserRepository implements UserRepository {
     private final Map<UUID, User> users = new ConcurrentHashMap<>();
+    private final UserStorage userStorage;
+
+    public InMemoryUserRepository(UserStorage userStorage) {
+        this.userStorage = userStorage;
+        if (this.userStorage != null) {
+            for (User user : this.userStorage.loadAll()) {
+                users.put(user.getUserId(), user);
+            }
+        }
+    }
+
+    public void persist() {
+        if (userStorage != null) {
+            userStorage.saveAll(users.values());
+        }
+    }
 
     @Override
     public void save(User user) {
         users.put(user.getUserId(), user);
+        persist();
     }
 
     @Override
@@ -28,7 +46,7 @@ public class InMemoryUserRepository implements UserRepository {
     }
 
     @Override
-    public  Optional<User> findByUsername(String username) {
+    public Optional<User> findByUsername(String username) {
         return users.values()
                 .stream()
                 .filter(u -> u.getUsername().equals(username))
@@ -38,7 +56,7 @@ public class InMemoryUserRepository implements UserRepository {
     @Override
     public Optional<User> login(String username, String password) {
         Optional<User> user = findByUsername(username);
-        if(user.isPresent() &&  user.get().getPassword().equals(password)) {
+        if (user.isPresent() && user.get().getPassword().equals(password)) {
             return user;
         }
 
@@ -47,7 +65,10 @@ public class InMemoryUserRepository implements UserRepository {
 
     @Override
     public void addFunds(BigDecimal amount, User user) {
-        user.addFunds(amount);
+        synchronized (user) {
+            user.addFunds(amount);
+        }
+        persist();
     }
 
     @Override
@@ -63,20 +84,22 @@ public class InMemoryUserRepository implements UserRepository {
     @Override
     public Order buyStock(Stock stock, BigDecimal price, int quantity, User user) {
         Order order = new Order(OrderType.BUY, stock, price, quantity);
-
-        user.addOrder(order);
-        user.buyStock(stock, price, quantity);
-
+        synchronized (user) {
+            user.buyStock(stock, price, quantity);
+            user.addOrder(order);
+        }
+        persist();
         return order;
     }
 
     @Override
     public Order sellStock(Stock stock, BigDecimal price, int quantity, User user) {
         Order order = new Order(OrderType.SELL, stock, price, quantity);
-
-        user.addOrder(order);
-        user.sellStock(stock, price, quantity);
-
+        synchronized (user) {
+            user.sellStock(stock, price, quantity);
+            user.addOrder(order);
+        }
+        persist();
         return order;
     }
 

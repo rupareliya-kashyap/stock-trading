@@ -6,8 +6,9 @@ import com.stocktrading.models.Order;
 import com.stocktrading.models.Stock;
 import com.stocktrading.models.StockEntry;
 import com.stocktrading.repository.StockRepository;
-import com.stocktrading.repository.impl.FileUserRepository;
 import com.stocktrading.repository.impl.InMemoryStockRepository;
+import com.stocktrading.repository.impl.InMemoryUserRepository;
+import com.stocktrading.repository.impl.JsonUserStorage;
 import com.stocktrading.services.AuthService;
 import com.stocktrading.services.StockService;
 import com.stocktrading.services.UserService;
@@ -26,8 +27,7 @@ import java.util.Map;
 import java.util.Scanner;
 
 public class Main {
-    private static final FileUserRepository userRepository =
-            new FileUserRepository(Path.of("data", "users.json"));
+    private static final InMemoryUserRepository userRepository = new InMemoryUserRepository(new JsonUserStorage(Path.of("data", "users.json")));
     private static final StockRepository stockRepository = new InMemoryStockRepository();
 
     private static final AuthService authService = new AuthService(userRepository);
@@ -135,9 +135,9 @@ public class Main {
         System.out.println("-".repeat(70));
         for (Stock stock : stockList) {
             System.out.printf("%-10s | %-28s | %-10s | %12s%n",
-                    stock.getStockSymbol(),
-                    stock.getCompany(),
-                    stock.getCategory(),
+                    stock.stockSymbol(),
+                    stock.company(),
+                    stock.category(),
                     formatMoney(getPrice(stock)));
         }
     }
@@ -175,8 +175,8 @@ public class Main {
                         totalCost = totalCost.add(cost);
 
                         sb.append(String.format("%-10s | %-10s | %6d | %12s | %12s | %12s%n",
-                                stock.getStockSymbol(),
-                                stock.getCategory(),
+                                stock.stockSymbol(),
+                                stock.category(),
                                 holding.quantity(),
                                 formatMoney(holding.averagePurchasePrice()),
                                 formatMoney(livePrice),
@@ -215,8 +215,8 @@ public class Main {
             BigDecimal total = order.getPrice().multiply(BigDecimal.valueOf(order.getQuantity()));
             System.out.printf("%-5s | %-10s | %-10s | %5d | %11s | %12s | %-19s%n",
                     order.getOrderType(),
-                    order.getStock().getStockSymbol(),
-                    order.getStock().getCategory(),
+                    order.getStock().stockSymbol(),
+                    order.getStock().category(),
                     order.getQuantity(),
                     formatMoney(order.getPrice()),
                     formatMoney(total),
@@ -238,9 +238,9 @@ public class Main {
                     for (Stock stock : stockList) {
                         BigDecimal price = userService.getCurrentPrice(stock);
                         rows.add(String.format("%-10s | %-28s | %-8s | ₹%s",
-                                stock.getStockSymbol(),
-                                stock.getCompany(),
-                                stock.getCategory(),
+                                stock.stockSymbol(),
+                                stock.company(),
+                                stock.category(),
                                 formatMoney(price)));
                     }
                     return rows;
@@ -258,9 +258,9 @@ public class Main {
         BigDecimal funds = userService.getFunds();
 
         System.out.println("\n--- Selected Stock Details ---");
-        System.out.printf("Symbol          : %s%n", selected.getStockSymbol());
-        System.out.printf("Company         : %s%n", selected.getCompany());
-        System.out.printf("Category        : %s%n", selected.getCategory());
+        System.out.printf("Symbol          : %s%n", selected.stockSymbol());
+        System.out.printf("Company         : %s%n", selected.company());
+        System.out.printf("Category        : %s%n", selected.category());
         System.out.printf("Current Price   : ₹%s%n", formatMoney(latestPrice));
         System.out.printf("Available Funds : ₹%s%n", formatMoney(funds));
 
@@ -275,7 +275,7 @@ public class Main {
 
         System.out.println("\n✓ Purchase Successful!");
         System.out.printf("Order ID        : %s%n", order.getOrderId());
-        System.out.printf("Stock           : %s (%s)%n", selected.getStockSymbol(), selected.getCompany());
+        System.out.printf("Stock           : %s (%s)%n", selected.stockSymbol(), selected.company());
         System.out.printf("Quantity Bought : %d%n", order.getQuantity());
         System.out.printf("Price per Share : ₹%s%n", formatMoney(order.getPrice()));
         System.out.printf("Total Cost      : ₹%s%n", formatMoney(totalCost));
@@ -300,7 +300,7 @@ public class Main {
                         StockEntry holding = entry.getValue();
                         BigDecimal livePrice = userService.getCurrentPrice(stock);
                         rows.add(String.format("%-10s | Qty: %-5d | Avg Buy: ₹%-10s | Live: ₹%s",
-                                stock.getStockSymbol(),
+                                stock.stockSymbol(),
                                 holding.quantity(),
                                 formatMoney(holding.averagePurchasePrice()),
                                 formatMoney(livePrice)));
@@ -321,9 +321,9 @@ public class Main {
         BigDecimal latestPrice = userService.getCurrentPrice(selected);
 
         System.out.println("\n--- Selected Holding Details ---");
-        System.out.printf("Symbol          : %s%n", selected.getStockSymbol());
-        System.out.printf("Company         : %s%n", selected.getCompany());
-        System.out.printf("Category        : %s%n", selected.getCategory());
+        System.out.printf("Symbol          : %s%n", selected.stockSymbol());
+        System.out.printf("Company         : %s%n", selected.company());
+        System.out.printf("Category        : %s%n", selected.category());
         System.out.printf("Owned Quantity  : %d%n", holding.quantity());
         System.out.printf("Avg Buy Price   : ₹%s%n", formatMoney(holding.averagePurchasePrice()));
         System.out.printf("Current Price   : ₹%s%n", formatMoney(latestPrice));
@@ -339,7 +339,7 @@ public class Main {
 
         System.out.println("\n✓ Sale Successful!");
         System.out.printf("Order ID        : %s%n", order.getOrderId());
-        System.out.printf("Stock           : %s (%s)%n", selected.getStockSymbol(), selected.getCompany());
+        System.out.printf("Stock           : %s (%s)%n", selected.stockSymbol(), selected.company());
         System.out.printf("Quantity Sold   : %d%n", order.getQuantity());
         System.out.printf("Price per Share : ₹%s%n", formatMoney(order.getPrice()));
         System.out.printf("Total Proceeds  : ₹%s%n", formatMoney(totalProceeds));

@@ -33,7 +33,7 @@ public class StockPriceGenerator implements Runnable {
         } catch (IOException e) {
             System.err.println(
                     "Failed to update price for "
-                            + stock.getStockSymbol() + ": "
+                            + stock.stockSymbol() + ": "
                             + e.getMessage()
             );
         }

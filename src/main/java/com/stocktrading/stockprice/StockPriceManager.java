@@ -39,11 +39,11 @@ public class StockPriceManager implements AutoCloseable {
         List<StockPriceGenerator> generators = new ArrayList<>();
 
         for (Stock stock : stocks) {
-            BigDecimal initialPrice = initialPrices.get(stock.getStockSymbol());
+            BigDecimal initialPrice = initialPrices.get(stock.stockSymbol());
 
             if (initialPrice == null || initialPrice.signum() <= 0) {
                 throw new IllegalArgumentException(
-                        "Missing or invalid initial price for " + stock.getStockSymbol()
+                        "Missing or invalid initial price for " + stock.stockSymbol()
                 );
             }
 
@@ -102,7 +102,7 @@ public class StockPriceManager implements AutoCloseable {
                 .orElseThrow(() ->
                         new IllegalStateException(
                                 "No price available for "
-                                        + stock.getStockSymbol()
+                                        + stock.stockSymbol()
                         )
                 );
     }

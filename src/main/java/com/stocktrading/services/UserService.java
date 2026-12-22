@@ -94,7 +94,7 @@ public class UserService {
         try {
             return stockPriceManager.getCurrentPrice(stock);
         } catch (IOException ex) {
-            throw new UncheckedIOException("Failed to fetch price for " + stock.getStockSymbol(), ex);
+            throw new UncheckedIOException("Failed to fetch price for " + stock.stockSymbol(), ex);
         }
     }
 }
