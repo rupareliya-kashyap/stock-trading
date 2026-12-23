@@ -112,25 +112,25 @@ public class JsonUserStorage implements UserStorage {
 
         List<OrderData> orders = user.getOrders().stream()
                 .map(order -> new OrderData(
-                        order.getOrderId(),
-                        order.getOrderType(),
+                        order.orderId(),
+                        order.orderType(),
                         new StockData(
-                                order.getStock().stockSymbol(),
-                                order.getStock().company(),
-                                order.getStock().category()
+                                order.stock().stockSymbol(),
+                                order.stock().company(),
+                                order.stock().category()
                         ),
-                        order.getPrice(),
-                        order.getQuantity(),
-                        order.getOrderDate()
+                        order.price(),
+                        order.quantity(),
+                        order.orderDate()
                 ))
                 .toList();
 
         List<TransactionData> transactions = user.getTransactions().stream()
                 .map(tx -> new TransactionData(
-                        tx.getTransactionId(),
-                        serializePaymentProvider(tx.getPaymentProvider()),
-                        tx.getAmount(),
-                        tx.getLocalDateTime()
+                        tx.transactionId(),
+                        serializePaymentProvider(tx.paymentProvider()),
+                        tx.amount(),
+                        tx.localDateTime()
                 ))
                 .toList();
 

@@ -238,15 +238,15 @@ public class Main {
                 "TYPE", "SYMBOL", "CATEGORY", "QTY", "PRICE (₹)", "TOTAL (₹)", "DATE");
         System.out.println("-".repeat(88));
         for (Order order : orders) {
-            BigDecimal total = order.getPrice().multiply(BigDecimal.valueOf(order.getQuantity()));
+            BigDecimal total = order.price().multiply(BigDecimal.valueOf(order.quantity()));
             System.out.printf("%-5s | %-10s | %-10s | %5d | %11s | %12s | %-19s%n",
-                    order.getOrderType(),
-                    order.getStock().stockSymbol(),
-                    order.getStock().category(),
-                    order.getQuantity(),
-                    formatMoney(order.getPrice()),
+                    order.orderType(),
+                    order.stock().stockSymbol(),
+                    order.stock().category(),
+                    order.quantity(),
+                    formatMoney(order.price()),
                     formatMoney(total),
-                    order.getOrderDate().format(DATE_FORMATTER));
+                    order.orderDate().format(DATE_FORMATTER));
         }
     }
 
@@ -297,13 +297,13 @@ public class Main {
         }
 
         Order order = userService.buyStock(selected, quantity);
-        BigDecimal totalCost = order.getPrice().multiply(BigDecimal.valueOf(order.getQuantity()));
+        BigDecimal totalCost = order.price().multiply(BigDecimal.valueOf(order.quantity()));
 
         System.out.println("\n✓ Purchase Successful!");
-        System.out.printf("Order ID        : %s%n", order.getOrderId());
+        System.out.printf("Order ID        : %s%n", order.orderId());
         System.out.printf("Stock           : %s (%s)%n", selected.stockSymbol(), selected.company());
-        System.out.printf("Quantity Bought : %d%n", order.getQuantity());
-        System.out.printf("Price per Share : ₹%s%n", formatMoney(order.getPrice()));
+        System.out.printf("Quantity Bought : %d%n", order.quantity());
+        System.out.printf("Price per Share : ₹%s%n", formatMoney(order.price()));
         System.out.printf("Total Cost      : ₹%s%n", formatMoney(totalCost));
         System.out.printf("Remaining Funds : ₹%s%n", formatMoney(userService.getFunds()));
     }
@@ -361,13 +361,13 @@ public class Main {
         }
 
         Order order = userService.sellStock(selected, quantity);
-        BigDecimal totalProceeds = order.getPrice().multiply(BigDecimal.valueOf(order.getQuantity()));
+        BigDecimal totalProceeds = order.price().multiply(BigDecimal.valueOf(order.quantity()));
 
         System.out.println("\n✓ Sale Successful!");
-        System.out.printf("Order ID        : %s%n", order.getOrderId());
+        System.out.printf("Order ID        : %s%n", order.orderId());
         System.out.printf("Stock           : %s (%s)%n", selected.stockSymbol(), selected.company());
-        System.out.printf("Quantity Sold   : %d%n", order.getQuantity());
-        System.out.printf("Price per Share : ₹%s%n", formatMoney(order.getPrice()));
+        System.out.printf("Quantity Sold   : %d%n", order.quantity());
+        System.out.printf("Price per Share : ₹%s%n", formatMoney(order.price()));
         System.out.printf("Total Proceeds  : ₹%s%n", formatMoney(totalProceeds));
         System.out.printf("Updated Funds   : ₹%s%n", formatMoney(userService.getFunds()));
     }
@@ -413,14 +413,14 @@ public class Main {
                 "TRANSACTION ID", "METHOD", "AMOUNT (₹)", "DATE");
         System.out.println("-".repeat(86));
         for (Transaction tx : transactions) {
-            String method = tx.getPaymentProvider() instanceof CardPayment ? "CARD"
-                    : tx.getPaymentProvider() instanceof UPIPayment ? "UPI"
-                    : tx.getPaymentProvider().getClass().getSimpleName();
+            String method = tx.paymentProvider() instanceof CardPayment ? "CARD"
+                    : tx.paymentProvider() instanceof UPIPayment ? "UPI"
+                    : tx.paymentProvider().getClass().getSimpleName();
             System.out.printf("%-36s | %-8s | %12s | %-19s%n",
-                    tx.getTransactionId(),
+                    tx.transactionId(),
                     method,
-                    formatMoney(tx.getAmount()),
-                    tx.getLocalDateTime().format(DATE_FORMATTER));
+                    formatMoney(tx.amount()),
+                    tx.localDateTime().format(DATE_FORMATTER));
         }
     }
 

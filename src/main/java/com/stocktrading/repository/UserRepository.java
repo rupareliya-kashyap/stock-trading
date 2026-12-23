@@ -25,11 +25,9 @@ public interface UserRepository {
 
     BigDecimal getFunds(User user);
 
-    StockEntry getStock(Stock stock, User user);
+    Order buyStock(Order order, BigDecimal totalCost, User user);
 
-    Order buyStock(Stock stock, BigDecimal price, int quantity, User user);
-
-    Order sellStock(Stock stock, BigDecimal price, int quantity, User user);
+    Order sellStock(Order order, BigDecimal totalProceeds, User user);
 
     Map<Stock, StockEntry> getHoldings(User user);
 

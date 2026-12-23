@@ -1,6 +1,7 @@
 package com.stocktrading.services;
 
 import com.stocktrading.models.Order;
+import com.stocktrading.models.OrderType;
 import com.stocktrading.models.Stock;
 import com.stocktrading.models.StockEntry;
 import com.stocktrading.models.Transaction;
@@ -15,6 +16,7 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public class UserService {
     private final SessionManager sessionManager;
@@ -22,7 +24,7 @@ public class UserService {
     private final StockPriceManager stockPriceManager;
 
     public UserService(UserRepository userRepository, StockPriceManager stockPriceManager) {
-        sessionManager = SessionManager.getInstance();
+        this.sessionManager = SessionManager.getInstance();
         this.userRepository = userRepository;
         this.stockPriceManager = stockPriceManager;
     }
@@ -37,49 +39,60 @@ public class UserService {
         if (!paymentProvider.pay(amount)) {
             throw new IllegalStateException("Payment failed");
         }
+
         User user = getCurrentUser();
         Transaction transaction = new Transaction(paymentProvider, amount);
         userRepository.addFunds(amount, transaction, user);
     }
 
     public BigDecimal getFunds() {
-        User user = getCurrentUser();
-        return userRepository.getFunds(user);
+        return userRepository.getFunds(getCurrentUser());
     }
 
     public Order buyStock(Stock stock, int quantity) {
+        Objects.requireNonNull(stock, "Stock cannot be null");
         if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be positive");
         }
 
         User user = getCurrentUser();
         BigDecimal price = getCurrentPrice(stock);
-        return userRepository.buyStock(stock, price, quantity, user);
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Price must be greater than zero");
+        }
+
+        BigDecimal totalCost = price.multiply(BigDecimal.valueOf(quantity));
+        Order order = new Order(OrderType.BUY, stock, price, quantity);
+        return userRepository.buyStock(order, totalCost, user);
     }
 
     public Order sellStock(Stock stock, int quantity) {
+        Objects.requireNonNull(stock, "Stock cannot be null");
         if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be positive");
         }
 
         User user = getCurrentUser();
         BigDecimal price = getCurrentPrice(stock);
-        return userRepository.sellStock(stock, price, quantity, user);
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Price must be greater than zero");
+        }
+
+        BigDecimal totalProceeds = price.multiply(BigDecimal.valueOf(quantity));
+        Order order = new Order(OrderType.SELL, stock, price, quantity);
+        return userRepository.sellStock(order, totalProceeds, user);
     }
 
     public Map<Stock, StockEntry> getHoldings() {
-        User user = getCurrentUser();
-        return userRepository.getHoldings(user);
+        return userRepository.getHoldings(getCurrentUser());
     }
 
     public List<Order> getOrders() {
-        User user = getCurrentUser();
-        return userRepository.getOrders(user);
+        return userRepository.getOrders(getCurrentUser());
     }
 
     public List<Transaction> getTransactions() {
-        User user = getCurrentUser();
-        return userRepository.getTransactions(user);
+        return userRepository.getTransactions(getCurrentUser());
     }
 
     public User getCurrentUser() {
