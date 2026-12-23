@@ -1,9 +1,11 @@
 package com.stocktrading.repository.impl;
 
+import com.stocktrading.exceptions.InsufficientFundsException;
+import com.stocktrading.exceptions.InsufficientStockException;
 import com.stocktrading.models.Order;
-import com.stocktrading.models.OrderType;
 import com.stocktrading.models.Stock;
 import com.stocktrading.models.StockEntry;
+import com.stocktrading.models.Transaction;
 import com.stocktrading.models.User;
 import com.stocktrading.repository.UserRepository;
 import com.stocktrading.repository.UserStorage;
@@ -64,9 +66,10 @@ public class InMemoryUserRepository implements UserRepository {
     }
 
     @Override
-    public void addFunds(BigDecimal amount, User user) {
+    public void addFunds(BigDecimal amount, Transaction transaction, User user) {
         synchronized (user) {
-            user.addFunds(amount);
+            user.setFunds(user.getFunds().add(amount));
+            user.addTransaction(transaction);
         }
         persist();
     }
@@ -77,15 +80,23 @@ public class InMemoryUserRepository implements UserRepository {
     }
 
     @Override
-    public StockEntry getStock(Stock stock, User user) {
-        return user.getStock(stock);
-    }
+    public Order buyStock(Order order, BigDecimal totalCost, User user) {
+        Stock stock = order.stock();
+        BigDecimal price = order.price();
+        int quantity = order.quantity();
 
-    @Override
-    public Order buyStock(Stock stock, BigDecimal price, int quantity, User user) {
-        Order order = new Order(OrderType.BUY, stock, price, quantity);
         synchronized (user) {
-            user.buyStock(stock, price, quantity);
+            if (user.getFunds().compareTo(totalCost) < 0) {
+                throw new InsufficientFundsException("Insufficient Funds");
+            }
+
+            StockEntry existing = user.getHolding(stock);
+            StockEntry updated = (existing == null)
+                    ? new StockEntry(price, quantity)
+                    : existing.addShares(price, quantity);
+
+            user.setFunds(user.getFunds().subtract(totalCost));
+            user.addHolding(stock, updated);
             user.addOrder(order);
         }
         persist();
@@ -93,10 +104,23 @@ public class InMemoryUserRepository implements UserRepository {
     }
 
     @Override
-    public Order sellStock(Stock stock, BigDecimal price, int quantity, User user) {
-        Order order = new Order(OrderType.SELL, stock, price, quantity);
+    public Order sellStock(Order order, BigDecimal totalProceeds, User user) {
+        Stock stock = order.stock();
+        int quantity = order.quantity();
+
         synchronized (user) {
-            user.sellStock(stock, price, quantity);
+            StockEntry existing = user.getHolding(stock);
+            if (existing == null || existing.quantity() < quantity) {
+                throw new InsufficientStockException("Not enough stocks");
+            }
+
+            if (existing.quantity() == quantity) {
+                user.removeHolding(stock);
+            } else {
+                user.addHolding(stock, existing.reduceShares(quantity));
+            }
+
+            user.setFunds(user.getFunds().add(totalProceeds));
             user.addOrder(order);
         }
         persist();
@@ -111,5 +135,10 @@ public class InMemoryUserRepository implements UserRepository {
     @Override
     public List<Order> getOrders(User user) {
         return user.getOrders();
+    }
+
+    @Override
+    public List<Transaction> getTransactions(User user) {
+        return user.getTransactions();
     }
 }

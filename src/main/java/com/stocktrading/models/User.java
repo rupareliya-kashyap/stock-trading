@@ -2,7 +2,6 @@ package com.stocktrading.models;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +14,7 @@ public class User {
     private BigDecimal funds;
     private final Map<Stock, StockEntry> holdings = new HashMap<>();
     private final List<Order> orders = new ArrayList<>();
+    private final List<Transaction> transactions = new ArrayList<>();
 
     public User(String username, String password) {
         this.userId = UUID.randomUUID();
@@ -23,12 +23,7 @@ public class User {
         this.funds = BigDecimal.ZERO;
     }
 
-    public User(UUID userId,
-                String username,
-                String password,
-                BigDecimal funds,
-                Map<Stock, StockEntry> holdings,
-                List<Order> orders) {
+    public User(UUID userId, String username, String password, BigDecimal funds, Map<Stock, StockEntry> holdings, List<Order> orders, List<Transaction> transactions) {
         this.userId = userId;
         this.username = username;
         this.password = password;
@@ -38,6 +33,9 @@ public class User {
         }
         if (orders != null) {
             this.orders.addAll(orders);
+        }
+        if (transactions != null) {
+            this.transactions.addAll(transactions);
         }
     }
 
@@ -57,51 +55,40 @@ public class User {
         return funds;
     }
 
-    public void addFunds(BigDecimal funds) {
-        this.funds = this.funds.add(funds);
+    public void setFunds(BigDecimal funds) {
+        this.funds = funds;
     }
 
-    public void reduceFunds(BigDecimal amount) {
-        this.funds = this.funds.subtract(amount);
+    public Map<Stock, StockEntry> getHoldings() {
+        return Map.copyOf(holdings);
+    }
+
+    public StockEntry getHolding(Stock stock) {
+        return holdings.get(stock);
+    }
+
+    public void addHolding(Stock stock, StockEntry entry) {
+        holdings.put(stock, entry);
+    }
+
+    public void removeHolding(Stock stock) {
+        holdings.remove(stock);
+    }
+
+    public List<Order> getOrders() {
+        return List.copyOf(orders);
     }
 
     public void addOrder(Order order) {
         orders.add(order);
     }
-    
-    public StockEntry getStock(Stock stock) {
-        return holdings.get(stock);
+
+    public List<Transaction> getTransactions() {
+        return List.copyOf(transactions);
     }
 
-    public void buyStock(Stock stock, BigDecimal price, int quantity) {
-        BigDecimal totalCost = price.multiply(BigDecimal.valueOf(quantity));
-        reduceFunds(totalCost);
-
-        holdings.merge(stock, new StockEntry(price, quantity),
-                (existing, incoming) -> existing.addShares(price, quantity));
-    }
-
-    public void sellStock(Stock stock, BigDecimal price, int quantity) {
-        StockEntry existing = holdings.get(stock);
-        if (existing == null || existing.quantity() < quantity) {
-            throw new IllegalStateException("Not enough stocks");
-        }
-
-        if (existing.quantity() == quantity) {
-            holdings.remove(stock);
-        } else {
-            holdings.put(stock, existing.reduceShares(quantity));
-        }
-
-        addFunds(price.multiply(BigDecimal.valueOf(quantity)));
-    }
-
-    public Map<Stock, StockEntry> getHoldings() {
-        return Collections.unmodifiableMap(holdings);
-    }
-
-    public List<Order> getOrders() {
-        return Collections.unmodifiableList(orders);
+    public void addTransaction(Transaction transaction) {
+        transactions.add(transaction);
     }
 
     @Override
@@ -109,10 +96,10 @@ public class User {
         return "User{" +
                 "userId=" + userId +
                 ", username='" + username + '\'' +
-                ", password='" + password + '\'' +
                 ", funds=" + funds +
                 ", holdings=" + holdings +
                 ", orders=" + orders +
+                ", transactions=" + transactions +
                 '}';
     }
 }

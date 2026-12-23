@@ -29,10 +29,26 @@ On Windows, use `mvnw.cmd clean package`. Alternatively, if Maven is installed, 
 
 ## Run
 
-After building, start the interactive application with:
+Because the project uses Jackson for JSON persistence and builds a standard (thin) JAR, run it with the Maven dependency classpath from the project root:
+
+On macOS/Linux (using Maven Wrapper):
 
 ```shell
-java -jar target/stockEntry-trading-1.0-SNAPSHOT.jar
+./mvnw -q compile && java -cp "target/classes:$(./mvnw -q dependency:build-classpath -Dmdep.outputFile=/dev/stdout)" com.stocktrading.Main
+```
+
+Or if Maven is installed globally:
+
+```shell
+mvn -q compile && java -cp "target/classes:$(mvn -q dependency:build-classpath -Dmdep.outputFile=/dev/stdout)" com.stocktrading.Main
+```
+
+On Windows (PowerShell):
+
+```powershell
+.\mvnw.cmd -q compile
+$cp = .\mvnw.cmd -q dependency:build-classpath -Dmdep.outputFile=/dev/stdout
+java -cp "target/classes;$cp" com.stocktrading.Main
 ```
 
 Register an account from the main menu, then log in to open the dashboard and place simulated orders. There are no preconfigured accounts.
@@ -51,3 +67,6 @@ Keep this directory if you want to retain the simulator's saved data. Do not edi
 - Java source: `src/main/java/com/stocktrading`
 - Maven configuration: `pom.xml`
 - Runtime data: `data/`
+
+## ER Diagram
+![img.png](src/main/resources/ER.png)

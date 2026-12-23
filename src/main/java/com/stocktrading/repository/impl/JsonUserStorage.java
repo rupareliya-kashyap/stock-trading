@@ -8,7 +8,11 @@ import com.stocktrading.models.Order;
 import com.stocktrading.models.OrderType;
 import com.stocktrading.models.Stock;
 import com.stocktrading.models.StockEntry;
+import com.stocktrading.models.Transaction;
 import com.stocktrading.models.User;
+import com.stocktrading.models.payments.CardPayment;
+import com.stocktrading.models.payments.PaymentProvider;
+import com.stocktrading.models.payments.UPIPayment;
 import com.stocktrading.repository.UserStorage;
 
 import java.io.IOException;
@@ -108,16 +112,25 @@ public class JsonUserStorage implements UserStorage {
 
         List<OrderData> orders = user.getOrders().stream()
                 .map(order -> new OrderData(
-                        order.getOrderId(),
-                        order.getOrderType(),
+                        order.orderId(),
+                        order.orderType(),
                         new StockData(
-                                order.getStock().stockSymbol(),
-                                order.getStock().company(),
-                                order.getStock().category()
+                                order.stock().stockSymbol(),
+                                order.stock().company(),
+                                order.stock().category()
                         ),
-                        order.getPrice(),
-                        order.getQuantity(),
-                        order.getOrderDate()
+                        order.price(),
+                        order.quantity(),
+                        order.orderDate()
+                ))
+                .toList();
+
+        List<TransactionData> transactions = user.getTransactions().stream()
+                .map(tx -> new TransactionData(
+                        tx.transactionId(),
+                        serializePaymentProvider(tx.paymentProvider()),
+                        tx.amount(),
+                        tx.localDateTime()
                 ))
                 .toList();
 
@@ -127,7 +140,8 @@ public class JsonUserStorage implements UserStorage {
                 user.getPassword(),
                 user.getFunds(),
                 holdings,
-                orders
+                orders,
+                transactions
         );
     }
 
@@ -148,14 +162,41 @@ public class JsonUserStorage implements UserStorage {
             }
         }
 
+        List<Transaction> transactions = new ArrayList<>();
+        if (data.transactions() != null) {
+            for (TransactionData tx : data.transactions()) {
+                PaymentProvider provider = deserializePaymentProvider(tx.paymentProvider());
+                transactions.add(new Transaction(tx.transactionId(), provider, tx.amount(), tx.localDateTime()));
+            }
+        }
+
         return new User(
                 data.userId(),
                 data.username(),
                 data.password(),
                 data.funds(),
                 holdings,
-                orders
+                orders,
+                transactions
         );
+    }
+
+    private String serializePaymentProvider(PaymentProvider provider) {
+        if (provider instanceof CardPayment) {
+            return "CARD";
+        }
+        if (provider instanceof UPIPayment) {
+            return "UPI";
+        }
+        throw new IllegalArgumentException("Unsupported payment provider: " + provider);
+    }
+
+    private PaymentProvider deserializePaymentProvider(String providerName) {
+        return switch (providerName) {
+            case "CARD" -> new CardPayment();
+            case "UPI" -> new UPIPayment();
+            default -> throw new IllegalArgumentException("Unknown payment provider: " + providerName);
+        };
     }
 
     private record StockData(String stockSymbol, String company, String category) {}
@@ -171,12 +212,20 @@ public class JsonUserStorage implements UserStorage {
             LocalDateTime orderDate
     ) {}
 
+    private record TransactionData(
+            UUID transactionId,
+            String paymentProvider,
+            BigDecimal amount,
+            LocalDateTime localDateTime
+    ) {}
+
     private record UserData(
             UUID userId,
             String username,
             String password,
             BigDecimal funds,
             List<HoldingData> holdings,
-            List<OrderData> orders
+            List<OrderData> orders,
+            List<TransactionData> transactions
     ) {}
 }

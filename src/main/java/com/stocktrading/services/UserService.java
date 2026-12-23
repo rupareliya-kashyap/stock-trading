@@ -1,11 +1,12 @@
 package com.stocktrading.services;
 
-import com.stocktrading.exceptions.InsufficientFundsException;
-import com.stocktrading.exceptions.InsufficientStockException;
 import com.stocktrading.models.Order;
+import com.stocktrading.models.OrderType;
 import com.stocktrading.models.Stock;
 import com.stocktrading.models.StockEntry;
+import com.stocktrading.models.Transaction;
 import com.stocktrading.models.User;
+import com.stocktrading.models.payments.PaymentProvider;
 import com.stocktrading.repository.UserRepository;
 import com.stocktrading.session.SessionManager;
 import com.stocktrading.stockprice.StockPriceManager;
@@ -15,6 +16,7 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public class UserService {
     private final SessionManager sessionManager;
@@ -22,64 +24,75 @@ public class UserService {
     private final StockPriceManager stockPriceManager;
 
     public UserService(UserRepository userRepository, StockPriceManager stockPriceManager) {
-        sessionManager = SessionManager.getInstance();
+        this.sessionManager = SessionManager.getInstance();
         this.userRepository = userRepository;
         this.stockPriceManager = stockPriceManager;
     }
 
-    public void addFunds(BigDecimal amount) {
+    public void addFunds(BigDecimal amount, PaymentProvider paymentProvider) {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Amount must be greater than zero");
         }
+        if (paymentProvider == null) {
+            throw new IllegalArgumentException("Payment provider is required");
+        }
+        if (!paymentProvider.pay(amount)) {
+            throw new IllegalStateException("Payment failed");
+        }
+
         User user = getCurrentUser();
-        userRepository.addFunds(amount, user);
+        Transaction transaction = new Transaction(paymentProvider, amount);
+        userRepository.addFunds(amount, transaction, user);
     }
 
     public BigDecimal getFunds() {
-        User user = getCurrentUser();
-        return userRepository.getFunds(user);
+        return userRepository.getFunds(getCurrentUser());
     }
 
     public Order buyStock(Stock stock, int quantity) {
-        if (quantity <= 0)
+        Objects.requireNonNull(stock, "Stock cannot be null");
+        if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be positive");
-
-        User user = getCurrentUser();
-
-        BigDecimal price = getCurrentPrice(stock);
-        BigDecimal totalPrice = price.multiply(BigDecimal.valueOf(quantity));
-
-        if (totalPrice.compareTo(getFunds()) > 0) {
-            throw new InsufficientFundsException("Insufficient Funds");
         }
 
-        return userRepository.buyStock(stock, price, quantity, user);
+        User user = getCurrentUser();
+        BigDecimal price = getCurrentPrice(stock);
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Price must be greater than zero");
+        }
+
+        BigDecimal totalCost = price.multiply(BigDecimal.valueOf(quantity));
+        Order order = new Order(OrderType.BUY, stock, price, quantity);
+        return userRepository.buyStock(order, totalCost, user);
     }
 
     public Order sellStock(Stock stock, int quantity) {
-        if (quantity <= 0)
+        Objects.requireNonNull(stock, "Stock cannot be null");
+        if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be positive");
-
-        User user = getCurrentUser();
-
-        StockEntry entry = user.getStock(stock);
-        if (entry == null || entry.quantity() < quantity) {
-            throw new InsufficientStockException("Not enough stocks");
         }
 
+        User user = getCurrentUser();
         BigDecimal price = getCurrentPrice(stock);
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Price must be greater than zero");
+        }
 
-       return userRepository.sellStock(stock, price, quantity, user);
+        BigDecimal totalProceeds = price.multiply(BigDecimal.valueOf(quantity));
+        Order order = new Order(OrderType.SELL, stock, price, quantity);
+        return userRepository.sellStock(order, totalProceeds, user);
     }
 
     public Map<Stock, StockEntry> getHoldings() {
-        User user = getCurrentUser();
-        return userRepository.getHoldings(user);
+        return userRepository.getHoldings(getCurrentUser());
     }
 
     public List<Order> getOrders() {
-        User user = getCurrentUser();
-        return userRepository.getOrders(user);
+        return userRepository.getOrders(getCurrentUser());
+    }
+
+    public List<Transaction> getTransactions() {
+        return userRepository.getTransactions(getCurrentUser());
     }
 
     public User getCurrentUser() {

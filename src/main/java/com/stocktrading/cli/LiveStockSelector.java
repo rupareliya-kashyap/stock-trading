@@ -29,6 +29,11 @@ public final class LiveStockSelector {
     private LiveStockSelector() {
     }
 
+    public static void clearScreen() {
+        System.out.print(CLEAR_SCREEN);
+        System.out.flush();
+    }
+
     /**
      * Displays an interactive menu whose rows are refreshed continuously from {@code rowSupplier}.
      *
