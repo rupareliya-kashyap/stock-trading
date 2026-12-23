@@ -75,7 +75,7 @@ public class StockPriceManager implements AutoCloseable {
                         executorService.scheduleAtFixedRate(
                                 generator,
                                 1,
-                                1,
+                                5,
                                 TimeUnit.SECONDS
                         );
 
