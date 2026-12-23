@@ -16,7 +16,6 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 public class UserService {
     private final SessionManager sessionManager;
@@ -50,7 +49,9 @@ public class UserService {
     }
 
     public Order buyStock(Stock stock, int quantity) {
-        Objects.requireNonNull(stock, "Stock cannot be null");
+        if(stock == null)
+            throw new NullPointerException("Stock cannot be null");
+
         if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be positive");
         }
@@ -58,7 +59,7 @@ public class UserService {
         User user = getCurrentUser();
         BigDecimal price = getCurrentPrice(stock);
         if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Price must be greater than zero");
+            throw new IllegalArgumentException("Stock Price must be greater than zero");
         }
 
         BigDecimal totalCost = price.multiply(BigDecimal.valueOf(quantity));
@@ -67,7 +68,9 @@ public class UserService {
     }
 
     public Order sellStock(Stock stock, int quantity) {
-        Objects.requireNonNull(stock, "Stock cannot be null");
+        if(stock == null)
+            throw new NullPointerException("Stock cannot be null");
+        
         if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be positive");
         }

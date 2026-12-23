@@ -130,7 +130,7 @@ public class JsonUserStorage implements UserStorage {
                         tx.transactionId(),
                         serializePaymentProvider(tx.paymentProvider()),
                         tx.amount(),
-                        tx.localDateTime()
+                        tx.transactionTime()
                 ))
                 .toList();
 

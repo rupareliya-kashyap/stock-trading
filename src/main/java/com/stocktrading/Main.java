@@ -77,7 +77,6 @@ public class Main {
                 if (stockPriceManager != null) {
                     stockPriceManager.stop();
                 }
-                userRepository.persist();
             }));
         } catch (Exception ex) {
             GlobalExceptionHandler.handleException(ex);
@@ -420,7 +419,7 @@ public class Main {
                     tx.transactionId(),
                     method,
                     formatMoney(tx.amount()),
-                    tx.localDateTime().format(DATE_FORMATTER));
+                    tx.transactionTime().format(DATE_FORMATTER));
         }
     }
 
