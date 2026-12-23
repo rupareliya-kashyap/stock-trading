@@ -18,11 +18,7 @@ public class StockPriceManager implements AutoCloseable {
 
     private boolean started = false;
 
-    public StockPriceManager(
-            List<Stock> stocks,
-            Map<String, BigDecimal> initialPrices,
-            StockPriceRepository repository
-    ) {
+    public StockPriceManager(List<Stock> stocks, Map<String, BigDecimal> initialPrices, StockPriceRepository repository) {
         this.stocks = List.copyOf(stocks);
         this.initialPrices = Map.copyOf(initialPrices);
         this.repository = repository;
@@ -42,51 +38,29 @@ public class StockPriceManager implements AutoCloseable {
             BigDecimal initialPrice = initialPrices.get(stock.stockSymbol());
 
             if (initialPrice == null || initialPrice.signum() <= 0) {
-                throw new IllegalArgumentException(
-                        "Missing or invalid initial price for " + stock.stockSymbol()
-                );
+                throw new IllegalArgumentException("Missing or invalid initial price for " + stock.stockSymbol());
             }
 
-            BigDecimal currentPrice = repository.getLatestPrice(stock)
-                                        .orElse(initialPrice);
+            Optional<BigDecimal> latestPrice = repository.getLatestPrice(stock);
+            BigDecimal currentPrice = latestPrice.orElse(initialPrice);
 
-            if (repository.getLatestPrice(stock).isEmpty()) {
-                repository.savePrice(
-                        stock,
-                        java.time.Instant.now(),
-                        initialPrice
-                );
+            if (latestPrice.isEmpty()) {
+                repository.savePrice(stock, java.time.Instant.now(), initialPrice);
             }
 
-            generators.add(
-                    new StockPriceGenerator(
-                            stock,
-                            currentPrice,
-                            repository
-                    )
-            );
+            generators.add(new StockPriceGenerator(stock, currentPrice, repository));
         }
 
         // Start one independent scheduled task per stock.
         try {
             for (StockPriceGenerator generator : generators) {
-
-                ScheduledFuture<?> task =
-                        executorService.scheduleAtFixedRate(
-                                generator,
-                                1,
-                                5,
-                                TimeUnit.SECONDS
-                        );
-
+                ScheduledFuture<?> task = executorService.scheduleAtFixedRate(generator,1,5,TimeUnit.SECONDS);
                 scheduledTasks.add(task);
             }
 
             started = true;
 
-            System.out.println(
-                    "Stock price generation started."
-            );
+            System.out.println("Stock price generation started.");
 
         } catch (RuntimeException e) {
             scheduledTasks.forEach(task -> task.cancel(false));
@@ -95,20 +69,12 @@ public class StockPriceManager implements AutoCloseable {
         }
     }
 
-    public BigDecimal getCurrentPrice(Stock stock)
-            throws IOException {
-
+    public BigDecimal getCurrentPrice(Stock stock) throws IOException {
         return repository.getLatestPrice(stock)
-                .orElseThrow(() ->
-                        new IllegalStateException(
-                                "No price available for "
-                                        + stock.stockSymbol()
-                        )
-                );
+                .orElseThrow(() -> new IllegalStateException("No price available for " + stock.stockSymbol()));
     }
 
     public synchronized void stop() {
-
         if (!started) {
             return;
         }
@@ -119,8 +85,7 @@ public class StockPriceManager implements AutoCloseable {
         executorService.shutdown();
 
         try {
-            if (!executorService.awaitTermination(
-                    5, TimeUnit.SECONDS)) {
+            if (!executorService.awaitTermination(5, TimeUnit.SECONDS)) {
                 executorService.shutdownNow();
             }
         } catch (InterruptedException e) {
@@ -130,9 +95,7 @@ public class StockPriceManager implements AutoCloseable {
 
         started = false;
 
-        System.out.println(
-                "Stock price generation stopped."
-        );
+        System.out.println("Stock price generation stopped.");
     }
 
     @Override
