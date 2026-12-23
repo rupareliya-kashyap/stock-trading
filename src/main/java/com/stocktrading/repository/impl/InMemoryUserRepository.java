@@ -1,17 +1,15 @@
 package com.stocktrading.repository.impl;
 
+import com.stocktrading.exceptions.InsufficientFundsException;
 import com.stocktrading.exceptions.InsufficientStockException;
-import com.stocktrading.models.Order;
 import com.stocktrading.models.Stock;
 import com.stocktrading.models.StockEntry;
-import com.stocktrading.models.Transaction;
 import com.stocktrading.models.User;
 import com.stocktrading.repository.UserRepository;
-import com.stocktrading.repository.UserStorage;
+import com.stocktrading.repository.storage.UserStorage;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -64,9 +62,8 @@ public class InMemoryUserRepository implements UserRepository {
     }
 
     @Override
-    public void addFunds(BigDecimal amount, Transaction transaction, User user) {
+    public void addFunds(BigDecimal amount, User user) {
         user.setFunds(user.getFunds().add(amount));
-        user.addTransaction(transaction);
     }
 
     @Override
@@ -75,10 +72,10 @@ public class InMemoryUserRepository implements UserRepository {
     }
 
     @Override
-    public Order buyStock(Order order, BigDecimal totalCost, User user) {
-        Stock stock = order.stock();
-        BigDecimal price = order.price();
-        int quantity = order.quantity();
+    public void buyStock(Stock stock, BigDecimal price, int quantity, BigDecimal totalCost, User user) {
+        if (user.getFunds().compareTo(totalCost) < 0) {
+            throw new InsufficientFundsException("Insufficient Funds");
+        }
 
         StockEntry existing = user.getHolding(stock);
         StockEntry updated = (existing == null)
@@ -87,17 +84,12 @@ public class InMemoryUserRepository implements UserRepository {
 
         user.setFunds(user.getFunds().subtract(totalCost));
         user.addHolding(stock, updated);
-        user.addOrder(order);
-        return order;
     }
 
     @Override
-    public Order sellStock(Order order, BigDecimal totalProceeds, User user) {
-        Stock stock = order.stock();
-        int quantity = order.quantity();
-
+    public void sellStock(Stock stock, int quantity, BigDecimal totalProceeds, User user) {
         StockEntry existing = user.getHolding(stock);
-        if (existing == null) {
+        if (existing == null || existing.quantity() < quantity) {
             throw new InsufficientStockException("Not enough stocks");
         }
 
@@ -108,22 +100,10 @@ public class InMemoryUserRepository implements UserRepository {
         }
 
         user.setFunds(user.getFunds().add(totalProceeds));
-        user.addOrder(order);
-        return order;
     }
 
     @Override
     public Map<Stock, StockEntry> getHoldings(User user) {
         return user.getHoldings();
-    }
-
-    @Override
-    public List<Order> getOrders(User user) {
-        return user.getOrders();
-    }
-
-    @Override
-    public List<Transaction> getTransactions(User user) {
-        return user.getTransactions();
     }
 }

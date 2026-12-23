@@ -6,9 +6,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-public record Transaction(UUID transactionId, PaymentProvider paymentProvider, BigDecimal amount, LocalDateTime transactionTime) {
+public record Transaction(UUID transactionId, UUID userId, PaymentProvider paymentProvider, BigDecimal amount, LocalDateTime transactionTime) {
 
-    public Transaction(PaymentProvider paymentProvider, BigDecimal amount) {
-        this(UUID.randomUUID(), paymentProvider, amount, LocalDateTime.now());
+    public Transaction(UUID userId, PaymentProvider paymentProvider, BigDecimal amount) {
+        this(UUID.randomUUID(), userId, paymentProvider, amount, LocalDateTime.now());
     }
 }

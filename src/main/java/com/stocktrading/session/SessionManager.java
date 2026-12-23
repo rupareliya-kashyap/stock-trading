@@ -17,6 +17,8 @@ public class SessionManager {
     }
 
     public void login(User user) {
+        if (user == null)
+            throw new IllegalArgumentException("User cannot be null");
         this.currentUser = user;
     }
 

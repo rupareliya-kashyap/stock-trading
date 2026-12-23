@@ -1,4 +1,4 @@
-package com.stocktrading.repository;
+package com.stocktrading.repository.storage;
 
 import com.stocktrading.models.User;
 

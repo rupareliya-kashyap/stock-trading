@@ -16,6 +16,6 @@ public class InMemoryStockRepository implements StockRepository {
 
     @Override
     public List<Stock> getStockList() {
-        return stocks;
+        return List.copyOf(stocks);
     }
 }

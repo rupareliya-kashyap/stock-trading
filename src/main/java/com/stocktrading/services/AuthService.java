@@ -1,5 +1,6 @@
 package com.stocktrading.services;
 
+import com.stocktrading.exceptions.UserAlreadyExistsException;
 import com.stocktrading.models.User;
 import com.stocktrading.repository.UserRepository;
 import com.stocktrading.session.SessionManager;
@@ -16,12 +17,14 @@ public class AuthService {
     }
 
     public String register(String username, String password) {
+        if (username == null || password == null)
+            throw new IllegalArgumentException("username & password cannot be null");
         if (sessionManager.isLoggedIn()) {
             throw new IllegalArgumentException("User already logged in");
         }
 
         if (userRepository.findByUsername(username).isPresent()) {
-            throw new IllegalArgumentException("User with username " + username + " already exists");
+            throw new UserAlreadyExistsException("User with username " + username + " already exists");
         }
 
         User user = new User(username, password);
@@ -31,6 +34,8 @@ public class AuthService {
     }
 
     public String login(String username, String password) {
+        if (username == null || password == null)
+            throw new IllegalArgumentException("username & password cannot be null");
         if (sessionManager.isLoggedIn()) {
             throw new IllegalArgumentException("User already logged in");
         }
@@ -38,7 +43,7 @@ public class AuthService {
         Optional<User> user = userRepository.login(username, password);
 
         if (user.isEmpty())
-            throw new IllegalArgumentException("User with username " + username + " does not exist");
+            throw new IllegalArgumentException("Incorrect username or password");
 
         sessionManager.login(user.get());
         return "Successfully logged in";
