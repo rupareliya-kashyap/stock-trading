@@ -16,11 +16,7 @@ public class StockPriceGenerator implements Runnable {
 
     private BigDecimal currentPrice;
 
-    public StockPriceGenerator(
-            Stock stock,
-            BigDecimal initialPrice,
-            StockPriceRepository repository
-    ) {
+    public StockPriceGenerator(Stock stock, BigDecimal initialPrice, StockPriceRepository repository) {
         this.stock = stock;
         this.currentPrice = initialPrice;
         this.repository = repository;
@@ -42,8 +38,7 @@ public class StockPriceGenerator implements Runnable {
     private void generateNextPrice() throws IOException {
 
         // Random percentage between -0.5% and +0.5%
-        double randomChange =
-                ThreadLocalRandom.current().nextDouble(-0.005, 0.005);
+        double randomChange = ThreadLocalRandom.current().nextDouble(-0.005, 0.005);
 
         BigDecimal changePercentage = BigDecimal.valueOf(randomChange);
 

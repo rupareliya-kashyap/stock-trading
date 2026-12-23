@@ -43,12 +43,7 @@ public class FileStockPriceRepository implements StockPriceRepository {
     }
 
     @Override
-    public void savePrice(
-            Stock stock,
-            Instant timestamp,
-            BigDecimal price
-    ) throws IOException {
-
+    public void savePrice(Stock stock, Instant timestamp, BigDecimal price) throws IOException {
         if (price == null || price.signum() <= 0) {
             throw new IllegalArgumentException("Invalid stock price");
         }
@@ -67,9 +62,7 @@ public class FileStockPriceRepository implements StockPriceRepository {
                 );
             }
 
-            String record =
-                    timestamp + "," + price.toPlainString()
-                            + System.lineSeparator();
+            String record = timestamp + "," + price.toPlainString() + System.lineSeparator();
 
             Files.writeString(
                     file,
