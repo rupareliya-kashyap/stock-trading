@@ -1,10 +1,9 @@
 package com.stocktrading.models;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 public class User {
@@ -13,8 +12,6 @@ public class User {
     private final String password;
     private BigDecimal funds;
     private final Map<Stock, StockEntry> holdings = new HashMap<>();
-    private final List<Order> orders = new ArrayList<>();
-    private final List<Transaction> transactions = new ArrayList<>();
 
     public User(String username, String password) {
         this.userId = UUID.randomUUID();
@@ -23,19 +20,13 @@ public class User {
         this.funds = BigDecimal.ZERO;
     }
 
-    public User(UUID userId, String username, String password, BigDecimal funds, Map<Stock, StockEntry> holdings, List<Order> orders, List<Transaction> transactions) {
+    public User(UUID userId, String username, String password, BigDecimal funds, Map<Stock, StockEntry> holdings) {
         this.userId = userId;
         this.username = username;
         this.password = password;
         this.funds = funds != null ? funds : BigDecimal.ZERO;
         if (holdings != null) {
             this.holdings.putAll(holdings);
-        }
-        if (orders != null) {
-            this.orders.addAll(orders);
-        }
-        if (transactions != null) {
-            this.transactions.addAll(transactions);
         }
     }
 
@@ -75,22 +66,6 @@ public class User {
         holdings.remove(stock);
     }
 
-    public List<Order> getOrders() {
-        return List.copyOf(orders);
-    }
-
-    public void addOrder(Order order) {
-        orders.add(order);
-    }
-
-    public List<Transaction> getTransactions() {
-        return List.copyOf(transactions);
-    }
-
-    public void addTransaction(Transaction transaction) {
-        transactions.add(transaction);
-    }
-
     @Override
     public String toString() {
         return "User{" +
@@ -98,8 +73,18 @@ public class User {
                 ", username='" + username + '\'' +
                 ", funds=" + funds +
                 ", holdings=" + holdings +
-                ", orders=" + orders +
-                ", transactions=" + transactions +
                 '}';
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        User user = (User) o;
+        return Objects.equals(userId, user.userId);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(userId);
     }
 }

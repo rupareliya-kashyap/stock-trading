@@ -22,6 +22,12 @@ public class CardPayment implements PaymentProvider {
     }
 
     @Override
+    public boolean withdraw(BigDecimal amount) {
+        System.out.println("Withdrawing " + amount.toString() + " using Card.");
+        return true;
+    }
+
+    @Override
     public String toString() {
         return "CardPayment{}";
     }

@@ -13,6 +13,9 @@ public class StockService {
     }
 
     public void addStock(Stock stock) {
+        if (stock == null)
+            throw new IllegalArgumentException("Stock is null");
+
         stockRepository.addStock(stock);
     }
 

@@ -18,6 +18,12 @@ public class UPIPayment implements PaymentProvider {
     }
 
     @Override
+    public boolean withdraw(BigDecimal amount) {
+        System.out.println("Withdrawing " + amount.toString() + " using UPI.");
+        return true;
+    }
+
+    @Override
     public String toString() {
         return "UPIPayment{}";
     }

@@ -22,11 +22,20 @@ public class UserService {
     private final SessionManager sessionManager;
     private final UserRepository userRepository;
     private final StockPriceManager stockPriceManager;
+    private final OrderService orderService;
+    private final TransactionService transactionService;
 
-    public UserService(UserRepository userRepository, StockPriceManager stockPriceManager) {
+    public UserService(
+            UserRepository userRepository,
+            StockPriceManager stockPriceManager,
+            OrderService orderService,
+            TransactionService transactionService
+    ) {
         this.sessionManager = SessionManager.getInstance();
         this.userRepository = userRepository;
         this.stockPriceManager = stockPriceManager;
+        this.orderService = orderService;
+        this.transactionService = transactionService;
     }
 
     public void addFunds(BigDecimal amount, PaymentProvider paymentProvider) {
@@ -41,8 +50,9 @@ public class UserService {
         }
 
         User user = getCurrentUser();
-        Transaction transaction = new Transaction(paymentProvider, amount);
-        userRepository.addFunds(amount, transaction, user);
+        userRepository.addFunds(amount, user);
+        Transaction transaction = new Transaction(user.getUserId(), paymentProvider, amount);
+        transactionService.recordTransaction(transaction);
     }
 
     public BigDecimal getFunds() {
@@ -62,8 +72,9 @@ public class UserService {
         }
 
         BigDecimal totalCost = price.multiply(BigDecimal.valueOf(quantity));
-        Order order = new Order(OrderType.BUY, stock, price, quantity);
-        return userRepository.buyStock(order, totalCost, user);
+        userRepository.buyStock(stock, price, quantity, totalCost, user);
+        Order order = new Order(user.getUserId(), OrderType.BUY, stock, price, quantity);
+        return orderService.recordOrder(order);
     }
 
     public Order sellStock(Stock stock, int quantity) {
@@ -79,8 +90,9 @@ public class UserService {
         }
 
         BigDecimal totalProceeds = price.multiply(BigDecimal.valueOf(quantity));
-        Order order = new Order(OrderType.SELL, stock, price, quantity);
-        return userRepository.sellStock(order, totalProceeds, user);
+        userRepository.sellStock(stock, quantity, totalProceeds, user);
+        Order order = new Order(user.getUserId(), OrderType.SELL, stock, price, quantity);
+        return orderService.recordOrder(order);
     }
 
     public Map<Stock, StockEntry> getHoldings() {
@@ -88,11 +100,11 @@ public class UserService {
     }
 
     public List<Order> getOrders() {
-        return userRepository.getOrders(getCurrentUser());
+        return orderService.getOrdersByUserId(getCurrentUser().getUserId());
     }
 
     public List<Transaction> getTransactions() {
-        return userRepository.getTransactions(getCurrentUser());
+        return transactionService.getTransactionsByUserId(getCurrentUser().getUserId());
     }
 
     public User getCurrentUser() {

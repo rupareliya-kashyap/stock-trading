@@ -9,18 +9,25 @@ import com.stocktrading.models.Transaction;
 import com.stocktrading.models.payments.CardPayment;
 import com.stocktrading.models.payments.PaymentProvider;
 import com.stocktrading.models.payments.UPIPayment;
+import com.stocktrading.repository.OrderRepository;
 import com.stocktrading.repository.StockRepository;
+import com.stocktrading.repository.TransactionRepository;
+import com.stocktrading.repository.impl.InMemoryOrderRepository;
 import com.stocktrading.repository.impl.InMemoryStockRepository;
+import com.stocktrading.repository.impl.InMemoryTransactionRepository;
 import com.stocktrading.repository.impl.InMemoryUserRepository;
-import com.stocktrading.repository.impl.JsonUserStorage;
+import com.stocktrading.repository.storage.impl.JsonOrderStorage;
+import com.stocktrading.repository.storage.impl.JsonTransactionStorage;
+import com.stocktrading.repository.storage.impl.JsonUserStorage;
 import com.stocktrading.services.AuthService;
+import com.stocktrading.services.OrderService;
 import com.stocktrading.services.StockService;
+import com.stocktrading.services.TransactionService;
 import com.stocktrading.services.UserService;
 import com.stocktrading.stockprice.FileStockPriceRepository;
 import com.stocktrading.stockprice.StockPriceManager;
 import com.stocktrading.stockprice.StockPriceRepository;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.file.Path;
@@ -32,9 +39,13 @@ import java.util.Scanner;
 
 public class Main {
     private static final InMemoryUserRepository userRepository = new InMemoryUserRepository(new JsonUserStorage(Path.of("data", "users.json")));
+    private static final OrderRepository orderRepository = new InMemoryOrderRepository(new JsonOrderStorage(Path.of("data", "orders.json")));
+    private static final TransactionRepository transactionRepository = new InMemoryTransactionRepository(new JsonTransactionStorage(Path.of("data", "transactions.json")));
     private static final StockRepository stockRepository = new InMemoryStockRepository();
 
     private static final AuthService authService = new AuthService(userRepository);
+    private static final OrderService orderService = new OrderService(orderRepository);
+    private static final TransactionService transactionService = new TransactionService(transactionRepository);
     private static final StockService stockService = new StockService(stockRepository);
 
     private static final Scanner scanner = new Scanner(System.in);
@@ -42,10 +53,6 @@ public class Main {
 
     private static StockPriceManager stockPriceManager;
     private static UserService userService;
-
-    public static BigDecimal getPrice(Stock stock) throws IOException {
-        return stockPriceManager.getCurrentPrice(stock);
-    }
 
     public static void initializeStocks() {
         try {
@@ -69,7 +76,7 @@ public class Main {
                     new FileStockPriceRepository(Path.of("data"));
 
             stockPriceManager = new StockPriceManager(stocks, initialPrices, priceRepository);
-            userService = new UserService(userRepository, stockPriceManager);
+            userService = new UserService(userRepository, stockPriceManager, orderService, transactionService);
 
             stockPriceManager.start();
 
@@ -77,7 +84,6 @@ public class Main {
                 if (stockPriceManager != null) {
                     stockPriceManager.stop();
                 }
-                userRepository.persist();
             }));
         } catch (Exception ex) {
             GlobalExceptionHandler.handleException(ex);
@@ -420,7 +426,7 @@ public class Main {
                     tx.transactionId(),
                     method,
                     formatMoney(tx.amount()),
-                    tx.localDateTime().format(DATE_FORMATTER));
+                    tx.transactionTime().format(DATE_FORMATTER));
         }
     }
 
@@ -507,6 +513,9 @@ public class Main {
 
                 switch (choice) {
                     case 1 -> {
+                        if (loggedIn) {
+                            throw new IllegalCallerException("User is already logged in. Please logout first.");
+                        }
                         String username = readNonEmpty("Enter username: ");
                         if (username == null) break;
                         String password = readNonEmpty("Enter password: ");
@@ -542,6 +551,8 @@ public class Main {
                             stockPriceManager.stop();
                         }
                         userRepository.persist();
+                        orderService.persist();
+                        transactionService.persist();
                         scanner.close();
                         System.exit(0);
                     }
