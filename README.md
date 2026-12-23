@@ -68,5 +68,5 @@ Keep this directory if you want to retain the simulator's saved data. Do not edi
 - Maven configuration: `pom.xml`
 - Runtime data: `data/`
 
-## ER Diagram
-![img.png](src/main/resources/ER.png)
+## Class Diagram
+![img.png](src/main/resources/class-diagram.png)
